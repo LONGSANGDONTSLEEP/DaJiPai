@@ -1,0 +1,27 @@
+name: Windows portable release
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/portable.yml']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and test
+        shell: pwsh
+        run: |
+          ./build.ps1
+          node test.js
+          if ($LASTEXITCODE) { throw 'Tests failed' }
+          Compress-Archive 搭机派便携版.exe,使用说明.txt,搭机派网页版.html DaJiPai-Portable-x64.zip
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0 DaJiPai-Portable-x64.zip --target "${{ github.sha }}" --title "搭机派 v1.0.0 · Windows x64 便携版" --notes "下载 DaJiPai-Portable-x64.zip，解压后运行搭机派便携版.exe。需 .NET Framework 4.8 和 WebView2。配置及报价保存在同目录 Data 中。另附离线网页版。"

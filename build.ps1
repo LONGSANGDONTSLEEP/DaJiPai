@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 Set-Location -LiteralPath $PSScriptRoot
 if(!(Test-Path .\build\sdk\lib\net462)){
  New-Item -ItemType Directory -Force -Path .\build | Out-Null
