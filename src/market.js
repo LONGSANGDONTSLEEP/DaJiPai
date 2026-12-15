@@ -119,7 +119,7 @@ function priceOrigin(a){
 }
 function marketBar(){
  const count=db.filter(a=>a.live&&!quotes[a.id]).length;
- return '<div class="market"><strong>国内行情</strong> '+(loading?'正在查询…':updated?'上次完整同步 '+esc(new Date(updated).toLocaleString('zh-CN')):'未完整同步')+' · '+count+' 项已采用外部报价 '+btn('refresh','刷新行情','','outline',loading?'disabled':'')+btn('autoPrice',auto?'自动更新已开':'自动更新已关','','textbtn')+
+ return '<div class="market"><strong>国内行情</strong> '+btn('rank:0','京东榜单','','outline')+' '+(loading?'正在查询…':updated?'上次完整同步 '+esc(new Date(updated).toLocaleString('zh-CN')):'未完整同步')+' · '+count+' 项已采用外部报价 '+btn('refresh','刷新行情','','outline',loading?'disabled':'')+btn('autoPrice',auto?'自动更新已开':'自动更新已关','','textbtn')+
  '<br><small>'+esc(fail)+' 电脑报价网每日更新 · 未税渠道参考价，非最终售价。未匹配用估价。点配件查京东标价和券后价。</small></div>';
 }
 async function getCategory(cat){

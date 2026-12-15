@@ -87,10 +87,37 @@ class MainWindow:Form {
    core.WebMessageReceived+=(s,x)=>{
     if(!String.Equals(x.Source,url,StringComparison.OrdinalIgnoreCase))return;
     string msg=x.TryGetWebMessageAsString();
+    int category; if(msg.StartsWith("rank:")&&int.TryParse(msg.Substring(5),out category))ReadRank(category);
     if(msg.StartsWith("export\n")&&msg.Length<50000)BeginInvoke((Action)(()=>Save(msg.Substring(7))));
    };
    core.Navigate(url);web.Focus();
   }catch(Exception ex){if(!IsDisposed){Entry.Fallback(ex);Close();}}
+ }
+ bool reading;
+ async void ReadRank(int category){
+  string[] paths={"https://www.jd.com/phb/key_6702da7c0416db3b876.html","https://www.jd.com/phb/key_670754868691250c2c7.html","https://www.jd.com/phb/key_6709197efdec5565822.html","https://www.jd.com/phb/key_670b07c68451f65adc4.html","https://www.jd.com/phb/key_670a00c81b7b500cdd4.html","https://www.jd.com/phb/key_6701d669f9d288e4e27.html","https://www.jd.com/phb/key_670cf335be83db01b06.html","https://www.jd.com/phb/key_6707cb59d0aaab37598.html"};
+  if(reading||category<0||category>=paths.Length)return;
+  reading=true;
+  string message="jdRank:"+category;
+  try{
+   System.Net.ServicePointManager.SecurityProtocol=(System.Net.SecurityProtocolType)0;
+   var req=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(paths[category]);
+   req.AllowAutoRedirect=false;
+   req.AutomaticDecompression=System.Net.DecompressionMethods.GZip|System.Net.DecompressionMethods.Deflate;
+   using(var timeout=new System.Threading.CancellationTokenSource(15000))
+   using(timeout.Token.Register(req.Abort))
+   using(var res=await req.GetResponseAsync())
+   using(var reader=new StreamReader(res.GetResponseStream(),Encoding.UTF8)){
+    var html=await reader.ReadToEndAsync();
+    var re=new System.Text.RegularExpressions.Regex(@"TOP<br><span>(\d+)</span>[\s\S]*?href=""https://item\.jd\.com/(\d+)\.html"" title=""([^""]+)""",System.Text.RegularExpressions.RegexOptions.None,TimeSpan.FromSeconds(1));
+    foreach(System.Text.RegularExpressions.Match m in re.Matches(html)){
+     string title=System.Net.WebUtility.HtmlDecode(m.Groups[3].Value).Replace('\t',' ').Replace('\n',' ').Replace('\r',' ');
+     message+="\n"+m.Groups[1].Value+"\t"+m.Groups[2].Value+"\t"+title.Substring(0,Math.Min(130,title.Length));
+    }
+   }
+  }catch(Exception){message="jdRank:"+category;}
+  finally{reading=false;}
+  if(!IsDisposed&&!web.IsDisposed&&web.CoreWebView2!=null)web.CoreWebView2.PostWebMessageAsString(message);
  }
  void Save(string text){
   using(var dlg=new SaveFileDialog()){

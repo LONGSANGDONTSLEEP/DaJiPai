@@ -30,7 +30,7 @@ function exportRecord(r){
  if(window.chrome?.webview){window.chrome.webview.postMessage('export\n'+text);return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/plain;charset=utf-8'}));a.download='搭机派-选购清单.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
-window.chrome?.webview?.addEventListener('message',e=>toast(e.data));
+window.chrome?.webview?.addEventListener('message',e=>e.data.startsWith('jdRank:')?readRankMessage(e.data):toast(e.data));
 function records(){
  view.innerHTML=`<section class="page card"><div class="line"><div class="hgroup">${ic('save',22)}<h1>我的方案</h1><span class="count">${saved.length} 份</span></div>${saved.length>1?btn('compare','对比方案','compare','outline'):''}</div>`+
  (!saved.length?`<div class="empty">${art('box')}<h2>还没有保存的方案</h2><p>保存喜欢的配置，下次打开还能继续查看和对比。</p>${btn('home','去选电脑','spark','primary')}</div>`:
@@ -65,6 +65,8 @@ function record(i){
 function act(str){
  const [action,v]=str.split(':'),a=byId[v];
  switch(action){
+  case 'rank':openRanks(+v);break;
+  case 'jdRefresh':if(pendingJD<0){pendingJD=+v;openRanks(+v);window.chrome.webview.postMessage('rank:'+v)}break;
   case 'refresh':refreshMarket();break;
   case 'autoPrice':auto=!auto;cacheMarket();home();break;
   case 'jdList':case 'jdCoupon':case 'jdReset':applyJD(action,a);break;

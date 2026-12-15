@@ -24,4 +24,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.2.0 DaJiPai-Portable-x64.zip --target "${{ github.sha }}" --title "搭机派 v1.2.0 · Windows x64 便携版" --notes "新增每日渠道行情、京东新品查价与手动标价/券后价选择。主板扩至 18 款，按 CPU 系列、功耗分档及内存代际初筛，购买前请核对最低 BIOS。未匹配价格为估算。下载 DaJiPai-Portable-x64.zip，解压后运行搭机派便携版.exe。需 .NET Framework 4.8 和 WebView2。配置及报价保存在同目录 Data 中。另附离线网页版。"
+          gh release create v1.3.0 DaJiPai-Portable-x64.zip --target "${{ github.sha }}" --title "搭机派 v1.3.0 · Windows x64 便携版" --notes "新增京东八类公开配件排行榜，共 80 个榜位，51 个可关联配单。Windows 版支持按类刷新。京东标价和券后价需手动记录。下载 DaJiPai-Portable-x64.zip，解压后运行搭机派便携版.exe。需 .NET Framework 4.8 和 WebView2。配置及报价保存在同目录 Data 中。另附离线网页版。"

@@ -16,14 +16,14 @@ function powerFloor(g,c){
 const families={
  AM4:['430 460 465','360','550 550g 560 560gt 560n 560x 570g 570x'],
  AM5:['750 760 770 780 790','860 870','960 970 980 990 995'],
- LGA1700:['121 121f 124 124f 126kf','131 134f','141f 144 144f 145 146kf']
+ LGA1700:['121 121f 124 124f 126kf','131 134f','141f 144 144f 145 146kf 146k 147kf']
 };
 for(const b of group.board){
  const familiesForBoard=families[b.socket].slice();
  if(b.id==='bh')familiesForBoard.splice(1);
  if(b.id==='b55')familiesForBoard[0]='';
  b.support=new Set(familiesForBoard.join(' ').split(' ').filter(Boolean).map(id=>'c'+id));
- b.supportURL=b.url.replace('/Specification','/support#cpu');
+ b.supportURL=b.supportURL||b.url.replace('/Specification','/support#cpu');
 }
 function compatibleBoard(c,b){
  if(c.socket!==b.socket||!b.support.has(c.id))return false;

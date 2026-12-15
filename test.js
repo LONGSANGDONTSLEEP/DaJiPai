@@ -83,7 +83,10 @@ const all=s=>Array.from(w.document.querySelectorAll(s));
 function act(k){const sel='[data-act="'+k+'"]';const a=w.document.querySelector('dialog[open] '+sel)||$(sel);assert.ok(a,k);a.click()}
 function value(s,n){const inp=$(s);inp.value=n;inp.dispatchEvent(new w.Event('input'))}
 assert.equal(all('.part').length,8);assert.ok(+$('#totalNow').dataset.val<=8000);assert.equal(all('.offer').length,6);act('variant:1');assert.ok(all('.offer')[1].classList.contains('active'));act('condition');act('condition');
-act('lib');act('detail:g5060');$('#jdList').value='3200';$('#jdCoupon').value='2999';act('jdCoupon:g5060');
+act('rank:0');
+for(let i=0;i<8;i++){act('rank:'+i);assert.equal(all('#dialog .option').length,10)}
+assert.ok(w.eval('jdLists.every((l,i)=>l.rows.every(r=>r[3]==="-"||byId[r[3]]?.k===keys[i]))'));
+act('close');act('lib');act('detail:g5060');$('#jdList').value='3200';$('#jdCoupon').value='2999';act('jdCoupon:g5060');
 assert.equal(w.eval('price(byId.g5060,quotes)'),2999);
 act('detail:g5060');act('jdReset:g5060');act('home');
 assert.equal(w.eval('price(byId.g5060,quotes)'),3199);

@@ -4,7 +4,7 @@ function library(){
  view.innerHTML=`<section class="page card"><div class="line"><div class="hgroup">${ic('db',22)}<h1>硬件库</h1><span class="count">${db.length} 项</span></div>${btn('use:'+(use==='game'?'office':'game'),labels[use]+'评分 · 切换用途',use,'outline')}</div>
  <div class="query"><div class="searchbox">${ic('search',19)}<input type="search" id="q" placeholder="搜索型号、品牌或类别，如 5060、CPU、小新" aria-label="搜索硬件或笔记本" maxlength="80" value="${esc(query)}"></div>
  <select id="sorting" aria-label="排序方式"><option value="smart">按类别排列</option><option value="grade">评分从高到低</option><option value="low">价格从低到高</option><option value="high">价格从高到低</option></select></div>
- <div class="chips">${[['','全部'],...Object.entries(categories)].map(([k,v])=>btn('cat:'+k,v,'',category===k?'active':'')).join('')}</div>
+ <div class="chips">${btn("rank:"+Math.max(0,keys.indexOf(category)),"京东榜单","","outline")}${[['','全部'],...Object.entries(categories)].map(([k,v])=>btn('cat:'+k,v,'',category===k?'active':'')).join('')}</div>
  <div class="sm" id="found"></div><div class="library" id="results"></div></section>`;
  $('#sorting').value=sort;
  $('#sorting').onchange=e=>{sort=e.target.value;results()};
@@ -42,7 +42,7 @@ function detail(a){
  modal(categories[a.k]+'详情',`<div class="dt">${art(a.id==='gig'?'cpu':a.k)}<div><strong>${a.name}</strong><p>${a.spec}</p><div style="margin-top:7px">游戏 ${badge(score(a,'game',quotes,cpu))} 办公 ${badge(score(a,'office',quotes,cpu))}</div></div></div>
  <h3>推荐理由</h3><p>${a.why}。${match&&reason(a,plan.parts,use)!==a.why?reason(a,plan.parts,use)+'。':''}</p>
  <h3>要留意的地方</h3><p>${a.con}</p>
- ${prices}${a.price?rateDetails(a):''}<div class="links">${a.url?ext(a.url,lp?'查看发布资料':'查看厂商规格'):ext(guide,'装机价格参考')}${a.price?ext(jd(a.name+(lp?' '+a.cpu+' '+a.gpu+' '+a.ram+'G':'')),'去京东比价'):''}</div>
+ ${jdLinks(a)}${prices}${a.price?rateDetails(a):''}<div class="links">${a.url?ext(a.url,lp?'查看发布资料':'查看厂商规格'):ext(guide,'装机价格参考')}${a.price?ext(jd(a.name+(lp?' '+a.cpu+' '+a.gpu+' '+a.ram+'G':'')),'去京东比价'):''}</div>
  <div class="actions">${btn('close','关闭','','outline')}${btn(lp?'pick:'+a.id:'try:'+a.id,lp?'查看这款整机':'用它搭配主机',lp?'lap':'pin','primary')}</div>`);
 }
 function attempt(a,only=false,raise=false){

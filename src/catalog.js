@@ -10,6 +10,7 @@ function add(k,id,name,price,game,office,spec,why,con,extra={}){
 const ng='https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-';
 const amd='https://www.amd.com/en/products/';
 const gpus=[
+ ['9070gre','技嘉 Radeon RX 9070 GRE GAMING OC 12GB',4399,88,67,750,288,288,'12GB 显存适合 2K 游戏','请核对显卡供电线与电源余量。','https://www.gigabyte.com/sg/Graphics-Card/GV-R907GREGAMING-OC-12GD/sp'],
  ['rx550','Radeon RX 550 4GB（二手）',155,33,64,400,50,220],
  ['1050','GeForce GTX 1050 Ti 4GB（二手）',245,41,65,400,75,250],
  ['1650','GeForce GTX 1650 4GB（二手）',375,46,68,400,75,255],
@@ -46,6 +47,8 @@ for(const [id,name,p,g,o,min,w,len,why,con,url] of gpus)
  add('gpu','g'+id,name,p,g,o,w?`独立显卡 · 参考功耗 ${w}W · 电源建议 ≥ ${min}W`:'集成显卡 · 需搭配带核显的 CPU',why|| (g>=84?'适合 2K 游戏，建议结合目标游戏实测选择':g>=60?'适合 1080p 游戏，按帧率需求调整画质':'适合日常显示和轻量网游'),con||(name.includes('二手')?'二手估价，购买前检查显存、稳定性和保修。':'非公版尺寸和供电不同，购买前核对具体型号。'),{min,w,len,url,alias:'GPU '+(name.startsWith('GeForce')?'英伟达 NVIDIA N卡':w?'AMD A卡':'集显 核显')});
 const ryzen=amd+'processors/desktops/ryzen.html';
 for(const [id,name,p,g,o,cores,socket,power,ig,iv,why,con] of [
+ ['146k','英特尔 酷睿 i5-14600K',1299,90,94,'14 核 20 线程','LGA1700',181,'UHD 770',27],
+ ['147kf','英特尔 酷睿 i7-14700KF',1999,94,99,'20 核 28 线程','LGA1700',253,'',0,'多线程渲染和编译','建议核对最新 BIOS，持续负载时按散热能力设置功耗限制。'],
  ['430','AMD 锐龙 3 4300G（二手）',235,46,60,'4 核 8 线程','AM4',88,'Vega 6',34],
  ['465','AMD 锐龙 5 PRO 4650G（二手）',325,54,67,'6 核 12 线程','AM4',88,'Vega 7',38],
  ['550g','AMD 锐龙 5 5500GT',489,62,75,'6 核 12 线程','AM4',88,'Vega 7',41],
@@ -86,6 +89,7 @@ for(const [id,name,p,g,o,cores,socket,power,ig,iv,why,con] of [
  add('cpu','c'+id,name,p,g,o,`${cores} · ${socket} · ${ig||'无核显'}`,why||(ig?'自带显示核心，可独立输出画面':'搭配独显使用，适合游戏主机'),con||(name.includes('二手')?'二手估价，请核实成色与质保。':'装机前请核对主板 BIOS 支持列表。'),{socket,power,ig,iv,alias:'CPU '+(socket!=='LGA1700'?'Ryzen AMD R'+name.match(/锐龙 (\d)/)[1]:'Intel 酷睿'),url:socket==='AM5'?ryzen:null});
 }
 for(const [id,name,p,g,o,socket,ddr,tier,why,con,slug] of [
+ ['76d','微星 MAG B760M MORTAR WIFI DDR4',929,94,94,'LGA1700',4,3,'高负载酷睿 DDR4 平台','注意与 DDR5 版本区分。','MAG-B760M-MORTAR-WIFI-DDR4'],
  ['55','微星 B550M-A PRO',399,74,78,'AM4',4,1,'适合六核 AM4 主机','核对出厂 BIOS 和内存槽数量。','B550M-A-PRO'],
  ['55w','微星 B550M PRO-VDH WIFI',529,83,85,'AM4',4,2,'带无线网络，适合八核 AM4','新款 GT 需确认 BIOS。','B550M-PRO-VDH-WIFI'],
  ['76e','微星 PRO B760M-E DDR4',499,77,79,'LGA1700',4,1,'适合入门酷睿','仅搭配 DDR4。','PRO-B760M-E-DDR4'],
@@ -148,3 +152,25 @@ for(const [id,name,h,len,p] of [['a21','华硕 A21 白色',165,380,379],['gt','�
  add('box','x'+id,name,p,len>=380?95:87,89,'M-ATX · 显卡 ≤ '+len+'mm · 风冷 ≤ '+h+'mm','支持库内 M-ATX 主板','加装冷排后需重新测量显卡净空。',{len,h,alias:'case'});
 for(const [id,name,ddr,size,f,p] of [['v16','金士顿 ValueRAM',4,16,3200,365],['v32','金士顿 ValueRAM',4,32,3200,719],['f32','金士顿 FURY Beast',5,32,6000,1699],['f64','金士顿 FURY Beast',5,64,6000,3399],['d32','威刚 XPG 龙耀 D35',4,32,3200,729],['a32','威刚 XPG LANCER',5,32,6000,1599]])
  add('ram','r'+id,name+' '+size+'GB DDR'+ddr+'-'+f,p,size===16?72:ddr===5?96:88,size===16?78:size===32?94:98,'DDR'+ddr+' · '+size/2+'GB × 2','双通道套装','高频需确认 CPU、主板和内存兼容列表。',{size,ddr,alias:'RAM'});
+
+// 京东榜单中核对过的平台和规格。价格字段仅作离线估算。
+for(const [id,model,socket,ddr,p,slug] of [
+ ['tuf76','B760M-PLUS WIFI D4','LGA1700',4,899,'b760m-plus-wifi-d4'],
+ ['tuf85','B850M-PLUS WIFI7','AM5',5,1299,'b850m-plus-wifi7'],
+ ['tuf55','B550M-PLUS WIFI II','AM4',4,659,'b550m-plus-wifi-ii']]){
+ const url='https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-'+slug+'/';
+ add('board','b'+id,'华硕 TUF GAMING '+model,p,93,92,socket+' · DDR'+ddr+' · M-ATX','支持无线联网，适合多用途主机','核对型号后缀及出厂 BIOS。',{socket,ddr,tier:ddr===5?3:2,alias:'ASUS 重炮手',url:url+'techspec/',supportURL:url+'helpdesk_cpu?model2Name=TUF-GAMING-'+slug.toUpperCase()});
+}
+for(const [id,name,ddr,size,f,p] of [
+ ['kb36','金百达 银爵 C18',4,32,3600,799],['kb32','金百达 银爵 C16',4,32,3200,699],['kb16','金百达 银爵 C16',4,16,3200,369],
+ ['kb60','金百达 银爵 C36',5,32,6000,1549],['co64','七彩虹 战斧 C40',5,64,6000,3159],['co32','七彩虹 战斧 C38',5,32,6000,1569]])
+ add('ram','r'+id,name+' '+size+'GB DDR'+ddr+'-'+f,p,size===16?73:ddr===4?89:95,size===16?78:size===64?98:94,'DDR'+ddr+' · '+size/2+'GB × 2','双通道内存套装','标称频率需核对 CPU 和主板内存支持列表。',{size,ddr});
+for(const [id,name,size,p] of [
+ ['z1','致态 TiPlus7100s',1,549],['z2','致态 TiPlus7100s',2,1029],['z4','致态 TiPlus7100s',4,2099],['z9','致态 TiPlus9100',2,1599],['gm','宏碁掠夺者 GM7',1,529],['evo','三星 990 EVO Plus',2,1169],['ti','致态 Ti600',1,479],['fx','梵想 S790',1,499]])
+ add('ssd','s'+id,name+' '+size+'TB',p,size===1?86:96,size===1?89:96,'M.2 2280 · NVMe · PCIe '+(id==='z9'?'5.0':'4.0'),'适合系统、游戏和常用软件','实际速度受插槽代际和散热影响。',{size:size*1000});
+for(const [id,name,w,p] of [['f8','长城 F8 白金版',850,669],['gx1','海韵 FOCUS GX V5',1000,1199],['gx8','海韵 FOCUS GX V5',850,969],['tr6','利民 TR-TG650',650,319],['tr7','利民 TR-KG750',750,419]])
+ add('psu','p'+id,name+' '+w+'W',p,w>=850?96:89,88,'额定 '+w+'W','按整机功耗预留供电余量','核对供电接头和电源仓净空。',{w});
+for(const [id,name,h,p,level] of [['rgb','利民 PA120 SE ARGB',155,179,2],['white','利民 PA120 SE WHITE ARGB',155,199,2],['iv','九州风神 阿萨辛 IV',164,499,3]])
+ add('cool','t'+id,name,p,level===3?98:93,94,'风冷 · 高 '+h+'mm · AM4 / AM5 / LGA1700','双塔风冷，适合长时间负载','确认内存高度与散热扣具。',{h,level});
+for(const [id,name,len,h,p] of [['400','乔思伯 X400M',427,176,459],['701','华硕 ROG GR701',460,185,2699],['haf','酷冷至尊 HAF II 500',430,165,1099]])
+ add('box','x'+id,name,p,96,88,'M-ATX · 显卡预留 '+len+'mm · 风冷按 '+h+'mm 筛选','大空间适配长显卡','加装冷排请核对实际净空。',{len,h});
