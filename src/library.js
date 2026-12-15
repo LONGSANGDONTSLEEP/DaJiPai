@@ -48,7 +48,7 @@ function detail(a){
 function attempt(a,only=false,raise=false){
  const lp=a.k==='lap';
  const draft=lp?{}:{...(only?{}:pins),[a.k]:a.id};
- const next=lp?null:configure(use,quotes,draft);
+ const next=lp?null:configure(use,quotes,draft,newOnly);
  const min=lp?price(a,quotes):next.min;
  const other=!only&&Object.keys(draft).length>1;
  if(!min||min>25000||min>budget&&!raise){
@@ -69,7 +69,7 @@ function help(){
  <p>台式机按接口、内存代际、供电和机箱预留空间筛选，优先匹配预算内的高分组合。游戏更看重显卡，办公更看重处理器和内存。点击型号查看详情，点击“更换”可固定一件或多件配件。</p>
  <p>笔记本按整机评分，列表只展示预算内的机型。型号、年份、处理器和显卡都要对上。同名笔记本显卡和台式机显卡的性能可能差很多。</p>
  <h3>评分含义</h3><p>评分是基于规格和用途的人工估计，不是实测。分数适合在同一品类中比较。点推荐卡的分数查看当前权重、适配度和排序依据。</p>
- <h3>价格和数据</h3><p>本地库整理于 2026 年 12 月 15 日，含 ${db.length-group.lap.length} 个台式机选项、${group.lap.length} 款笔记本。台式机采用人工估算价，笔记本参考历史上市资料，不含补贴，不保证有货。请以商家当日报价为准。台式机预算只含主机硬件。</p>
+ <h3>价格和数据</h3><p>本地库整理于 2026 年 12 月 15 日，含 ${db.length-group.lap.length} 个台式机选项、${group.lap.length} 款笔记本。台式机参考国内渠道行情估算，二手件单独标明，散片与盒装、不同品牌和保修条件会有差价，笔记本参考历史上市资料，不含补贴，不保证有货。请以商家当日报价为准。台式机预算只含主机硬件。</p>
  <p>点击型号可以去京东比价，填入实际到手价后重算。配件图片仅示意类别。电源余量、散热等级和机箱预留均为初筛条件，下单前请商家按具体版本复核。</p>
  <div class="links">${ext(guide,'电脑报价网 · 渠道参考')}${ext(ng+'5060-family/','NVIDIA · 电源规格')}${ext(ryzen,'AMD · 处理器')}${ext(byId.ba.url,'微星 · 主板')}${ext(byId.xb.url,'君主 · 机箱')}${ext(byId.ltb.url,'IT之家 · 机型示例')}</div>
  <h3>本地保存</h3><p>按 Ctrl + K 搜索内置库。方案和自填价保存在本机，只有点击外部链接才会打开浏览器。已保存的方案保留当时的价格，可从“我的方案”比较或导出为文本。</p>

@@ -13,7 +13,7 @@ function powerFloor(g,c){
  return Math.max(g.min,Math.ceil((c.power+g.w+80)*1.35));
 }
 function compatibleBoard(c,b){
- return c.socket===b.socket && !(b.id==='bh'&&c.power>120) && !(c.id==='c980'&&b.tier===1);
+ return c.socket===b.socket && !(b.id==='bh'&&c.power>120) && !(c.power>=160&&b.tier===1);
 }
 function fitScore(p){
  const {gpu:g,cpu:c,ram:r,ssd:s,psu:u,box:x,board:b,cool:t}=p;
@@ -38,16 +38,17 @@ function fitScore(p){
 }
 function constraints(c,g,b,r,u,t,x){
  return compatibleBoard(c,b)&&r.ddr===b.ddr&&(g.w>0||!!c.ig)&&u.w>=powerFloor(g,c)&&
- x.len>=g.len&&x.h>=t.h&&(c.power<=120||t.level>1)&&!(g.w>=250&&r.size<32);
+ x.len>=g.len&&x.h>=t.h&&(c.power<=120||t.level>1)&&(c.power<=200||t.level===3)&&!(g.w>=250&&r.size<32);
 }
-function configure(use,quotes={},pins={}){
- const pool=Object.fromEntries(keys.map(k=>[k,pins[k]?[byId[pins[k]]]:group[k]]));
+function configure(use,quotes={},pins={},newOnly=false){
+ const pool=Object.fromEntries(keys.map(k=>[k,pins[k]?[byId[pins[k]]]:newOnly?group[k].filter(a=>!a.name.includes('二手')):group[k]]));
  const costs={},ratings={};
  for(const a of db){costs[a.id]=price(a,quotes);ratings[a.id]=score(a,use,quotes)}
- const best=new Map(), w=weights[use], gaming=use==='game';
+ const bands=[],best=new Map(), w=weights[use], gaming=use==='game';
  // 每个总价只保留最优组合。移除更贵且不占优的结果，滑动时只需查表。
  for(const cpu of pool.cpu)for(const gpu of pool.gpu){
   if(!gpu.w&&!cpu.ig)continue;
+  const pair=[];bands.push(pair);
   const min=powerFloor(gpu,cpu);
   const gs=gpu.w?ratings[gpu.id]:score(gpu,use,quotes,cpu);
   for(const board of pool.board){
@@ -59,7 +60,7 @@ function configure(use,quotes={},pins={}){
     for(const psu of pool.psu){
      if(psu.w<min)continue;
      for(const cool of pool.cool){
-      if(cpu.power>120&&cool.level===1)continue;
+      if(cpu.power>200&&cool.level<3||cpu.power>120&&cool.level===1)continue;
       for(const box of pool.box){
        if(box.len<gpu.len||box.h<cool.h)continue;
        for(const ssd of pool.ssd){
@@ -70,8 +71,14 @@ function configure(use,quotes={},pins={}){
         const value=capability*.85+fit*.15;
         // 预算是上限。给性价比留出权重，避免仅因有余款就换贵配件。
         const rank=value-total*(gaming?.00030:.00132);
-        if(!best.has(total)||best.get(total).rank<rank)
-         best.set(total,{parts,total,fit,capability,rank,grade:Math.round(value)});
+        const bin=Math.floor(total/100);
+        const win=!best.has(total)||best.get(total).rank<rank;
+        const alt=total<=25000&&(!pair[bin]||pair[bin].rank<rank);
+        if(win||alt){
+         const row={parts,total,fit,capability,rank,grade:Math.round(value)};
+         if(win)best.set(total,row);
+         if(alt)pair[bin]=row;
+        }
        }
       }
      }
@@ -84,7 +91,23 @@ function configure(use,quotes={},pins={}){
   const row=best.get(total);
   if(!frontier.length||frontier.at(-1).rank<row.rank)frontier.push(row);
  }
- return {min:frontier[0]?.total,at(budget){
+ // 同一 CPU、显卡与百元区间保留一套，同时保留每个总价的最优解。
+ const choices=[...new Set([...best.values(),...bands.flatMap(a=>a)])].filter(a=>a.total<=25000).sort((a,b)=>b.rank-a.rank||a.total-b.total);
+ return {coverage(){return choices.map(a=>a.total).sort((a,b)=>a-b)},count:choices.length,options(limit){
+  const seen=new Set(),first=[],rest=[];
+  for(const a of choices){
+   if(a.total>limit||a.total<limit*.90)continue;
+   const id=a.parts.cpu.id+'/'+a.parts.gpu.id;
+   if(seen.has(id))rest.push(a);
+   else{seen.add(id);first.push(a)}
+  }
+  const rows=first.concat(rest);
+  if(rows.length<6)for(const a of choices){
+   if(a.total<limit*.90)rows.push(a);
+   if(rows.length>=6)break;
+  }
+  return rows;
+ },min:frontier[0]?.total,at(budget){
   let l=0,r=frontier.length;
   while(l<r){const m=(l+r)>>1;if(frontier[m].total>budget)r=m;else l=m+1;}
   return frontier[l-1]||null;

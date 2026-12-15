@@ -2,7 +2,7 @@
 const vm=require('vm'), fs=require('fs'), assert=require('node:assert/strict');
 process.chdir(__dirname);
 const text=name=>fs.readFileSync(name,'utf8');
-const sandbox=vm.createContext({assert,console});
+const sandbox=vm.createContext({assert,console,Math});
 const code=['catalog','laptops','engine'].map(k=>text('src/'+k+'.js')).join('\n');
 vm.runInContext(code+`
 assert.equal(new Set(db.map(x=>x.id)).size,db.length);
@@ -18,6 +18,16 @@ for(const use of ['game','office']){
  assert.equal(weights[use].reduce((a,b)=>a+b),100);
  for(const q of [{},{g5070:3200,c960:890,r532:1800,bh:300,lg:8900},{r416:2200,tx:990}]){
   const index=configure(use,q);
+  if(!Object.keys(q).length){
+   const sums=index.coverage();let lo=0,hi=0,min=Infinity;
+   for(let b=2000;b<=25000;b++){
+    while(sums[hi]<=b)hi++;
+    while(sums[lo]<b*.90)lo++;
+    min=Math.min(min,hi-lo);
+   }
+   console.log(use,sums.length,'minimum in band',min);
+   assert.ok(min>=6&&sums.length>=1000);
+  }
   let last=0;
   for(let b=2000;b<=25000;b+=1){
    let plan=index.at(b);
@@ -54,7 +64,7 @@ const w=d.window, $=s=>w.document.querySelector(s);
 const all=s=>Array.from(w.document.querySelectorAll(s));
 function act(k){const sel='[data-act="'+k+'"]';const a=w.document.querySelector('dialog[open] '+sel)||$(sel);assert.ok(a,k);a.click()}
 function value(s,n){const inp=$(s);inp.value=n;inp.dispatchEvent(new w.Event('input'))}
-assert.equal(all('.part').length,8);assert.equal($('#totalNow').dataset.val,'7953');
+assert.equal(all('.part').length,8);assert.ok(+$('#totalNow').dataset.val<=8000);assert.equal(all('.offer').length,6);act('variant:1');assert.ok(all('.offer')[1].classList.contains('active'));act('condition');act('condition');
 act('scores');assert.ok($('#dialog').open);act('close');
 act('checks');assert.equal(all('.checkrow').length,6);act('close');
 act('swap:gpu');act('try:g5070');act('tryRaise:g5070');assert.ok($('.pinbar'));

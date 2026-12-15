@@ -12,7 +12,7 @@ const btn=(act,txt,icon='',cls='',extra='')=>`<button class="${cls}" data-act="$
 const ext=(href,txt)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(href)}">${txt} ${ic('link',14)}</a>`;
 const list=arr=>`<ul>${arr.map(x=>`<li>${x}</li>`).join('')}</ul>`;
 const labels={desk:'台式电脑',lap:'笔记本电脑',game:'游戏',office:'办公'};
-let saved=[],quotes={},pins={},page='home',mode='desk',use='game',budget=8000,chosen='',index,plan,query='',category='',sort='smart',toastTimer,prior='';
+let saved=[],quotes={},pins={},page='home',mode='desk',use='game',budget=8000,chosen='',index,plan,query='',category='',sort='smart',toastTimer;
 let storageOK=true;
 try{
  const data=JSON.parse(localStorage.getItem('djp1')||'{}');
@@ -55,11 +55,24 @@ function changeBudget(n){
  home();persist();
 }
 function partName(a,p){return a.id==='gig'&&p?'核显 · '+p.cpu.ig:a.name}
+let lastIndex,selection=0,offers=[],newOnly=false,lastBudget;
+function picker(){
+ const start=Math.floor(selection/6)*6;
+ return `<section class="card offers"><div class="line"><strong>同预算方案 · ${offers.length} 套</strong>
+ <div class="hgroup">${btn('condition',newOnly?'仅新品 · 切换':'含二手 · 切换','','outline')}
+ ${btn('variant:'+Math.max(0,start-6),'上一页','','textbtn',start?'':'disabled')}
+ ${start/6+1}/${Math.ceil(offers.length/6)}
+ ${btn('variant:'+(start+6),'下一页','','textbtn',start+6<offers.length?'':'disabled')}</div></div>
+ <div class="offergrid">${offers.slice(start,start+6).map(({parts:p,total},i)=>btn('variant:'+(start+i),
+ '<b>'+money(total)+'</b> · '+p.cpu.name.replace(/AMD 锐龙 |英特尔 酷睿 /,'')+'<br>'+partName(p.gpu,p)+'<br><small>'+p.ram.size+' GB 内存 · '+p.ssd.size+' GB SSD</small>','','offer '+(start+i===selection?'active':''))).join('')}</div>
+ <small>优先列出预算 90%–100% 的搭配，不足六套时补入低价方案。参考估价可修改，二手件已标注。固定配件优先。</small></section>`;
+}
 function home(){
  let minimum,rows,notes=[];
  if(mode==='desk'){
-  if(!index)index=configure(use,quotes,pins);
-  minimum=index.min;plan=index.at(budget);
+  if(index!==lastIndex||!index||budget!==lastBudget){selection=0;lastBudget=budget;}
+  if(!index)index=configure(use,quotes,pins,newOnly);
+  lastIndex=index;minimum=index.min;offers=index.options(budget);plan=offers[selection]||index.at(budget);
   notes=Object.values(pins).map(id=>btn('release:'+id,byId[id].name+ic('close',14),'pin','tag'));
  }else{
   rows=laptops(use,quotes,budget);
@@ -70,17 +83,12 @@ function home(){
  const banner=notes.length?`<div class="line note pinbar"><div class="hgroup">已固定 ${notes.join('')}</div>${btn('auto','恢复智能推荐','reset')}</div>`:'';
  if(!plan){
   const possible=minimum&&minimum<=25000;
-  view.innerHTML=banner+`<div class="empty card">${art(mode==='desk'?'box':'lap')}<h2>${minimum?'当前预算还差 '+money(minimum-budget):'固定的配件无法搭配'}</h2><p>${minimum?`本地库内符合条件的最低参考价为 ${money(minimum)}。`:'请解除一项固定配件后重试。'}${notes.length?'可取消固定，让系统重新搭配。':''}</p>${possible?btn('raise:'+minimum,'将预算调至 '+money(minimum),'wallet','primary'):btn(notes.length?'auto':'lib',notes.length?'恢复自动推荐':'查看硬件库','reset','primary')}</div>`;
+  view.innerHTML=banner+(mode==='desk'&&newOnly?btn('condition','允许二手配件','','outline'):'')+`<div class="empty card">${art(mode==='desk'?'box':'lap')}<h2>${minimum?'当前预算还差 '+money(minimum-budget):'固定的配件无法搭配'}</h2><p>${minimum?`本地库内符合条件的最低参考价为 ${money(minimum)}。`:'请解除一项固定配件后重试。'}${notes.length?'可取消固定，让系统重新搭配。':''}</p>${possible?btn('raise:'+minimum,'将预算调至 '+money(minimum),'wallet','primary'):btn(notes.length?'auto':'lib',notes.length?'恢复自动推荐':'查看硬件库','reset','primary')}</div>`;
   return;
  }
  plan={...plan,quotes};
  const story=narrative(plan,use);
- const signature=plan.lap?plan.lap.id:keys.map(k=>plan.parts[k].id).join('');
- if(signature===prior&&$('#totalNow')&&$('#currentList')&&!notes.length&&!$('.pinbar')&&mode==='desk'&&$('#currentList').dataset.use===use&&$('#totalNow').dataset.val==plan.total&&$('#currentList').dataset.rates===JSON.stringify(quotes)){
-   $('#remaining').textContent='剩余 '+money(budget-plan.total);return;
- }
- prior=signature;
- view.innerHTML=banner+`<div class="layout"><section class="card left" id="currentList" data-use="${use}" data-rates="${esc(JSON.stringify(quotes))}">${mode==='desk'?desktop():notebooks(rows)}</section>${summary(story)}</div>`;
+ view.innerHTML=banner+(mode==="desk"?picker():"")+`<div class="layout"><section class="card left" id="currentList" data-use="${use}" data-rates="${esc(JSON.stringify(quotes))}">${mode==='desk'?desktop():notebooks(rows)}</section>${summary(story)}</div>`;
 }
 function desktop(){
  return `<div class="panelTitle"><div class="hgroup">${ic('list',21)}<h2>配置清单</h2><span class="count">${plan.parts.gpu.w?8:7} 件</span></div>${btn('checks','适配检查通过 '+ic('chev',15),'shield','safe')}</div>

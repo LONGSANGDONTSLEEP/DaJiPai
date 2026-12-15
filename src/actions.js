@@ -65,6 +65,8 @@ function record(i){
 function act(str){
  const [action,v]=str.split(':'),a=byId[v];
  switch(action){
+  case 'variant':selection=+v;home();break;
+  case 'condition':newOnly=!newOnly;index=null;home();break;
   case 'home':case 'lib':case 'saved':if(action==='lib'){category='';query=''}navigate(action);break;
   case 'search':query=category='';navigate('lib');$('#q').focus();break;
   case 'help':help();break;
