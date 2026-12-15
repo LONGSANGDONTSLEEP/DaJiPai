@@ -1,10 +1,15 @@
 'use strict';
-const vm=require('vm'), fs=require('fs'), assert=require('node:assert/strict');
+const fs=require('fs'), assert=require('node:assert/strict');
 process.chdir(__dirname);
 const text=name=>fs.readFileSync(name,'utf8');
-const sandbox=vm.createContext({assert,console,Math});
+
 const code=['catalog','laptops','engine'].map(k=>text('src/'+k+'.js')).join('\n');
-vm.runInContext(code+`
+new Function('assert',code+`
+assert.ok(!compatibleBoard(byId.c144f,byId.bh));
+assert.ok(!compatibleBoard(byId.c995,byId.bm));
+assert.ok(!compatibleBoard(byId.c124,byId.ba));
+assert.ok(compatibleBoard(byId.c995,byId.b85t));
+assert.ok(compatibleBoard(byId.c144f,byId.b76g4));
 assert.equal(new Set(db.map(x=>x.id)).size,db.length);
 for(const a of db){
  assert.ok(a.name && a.why && a.con && a.spec && a.price>=0 && a.office>0 && a.game>0);
@@ -51,7 +56,20 @@ assert.equal(configure('game',{}, {cpu:'c124f',gpu:'gig'}).min,undefined);
 assert.equal(configure('game',{}, {board:'bam',ram:'r532'}).min,undefined);
 assert.equal(configure('office',{}, {gpu:'g5080',psu:'p450'}).min,undefined);
 console.log('Catalog',db.length, 'Desktop',db.length-group.lap.length,'Laptops',group.lap.length,'Valid budget results',tested);
-`,sandbox);
+`)(assert);
+new Function('assert',code+'\n'+text('src/market.js')+`
+ const sample={date:day(),list:[{cat:'cpu',id:'cpu-11',name:'I5-12400F',price:600},{cat:'cpu',id:'cpu-12',name:'I5-12400',ask:'缺货',price:0}]};
+ const prices=matchRows('cpu',sample);
+ assert.equal(prices.c124f.price,600);
+ assert.ok(!prices.c124);
+ assert.equal(matchRows('gpu',{date:day(),list:[{cat:'gpu',id:'gpu-11',name:'RX7600S',spec:'8GB',price:1200}]}).g7600,undefined);
+ market=prices;let index;syncRates();
+ assert.equal(price(byId.c124f,{}),600);
+ assert.equal(price(byId.c124f,{c124f:500}),500);
+ jdPrices.c124f={date:day(),list:750,coupon:699,kind:'coupon'};syncRates();
+ assert.equal(price(byId.c124f,{}),699);
+ console.log('Market checks passed');
+`)(assert);
 if(!process.argv.includes('--ui'))process.exit(0);
 const {JSDOM}=require('./build/node_modules/jsdom');
 const html=text('搭机派网页版.html').replace(/<style>[\s\S]*?<\/style>/,'');
@@ -65,6 +83,10 @@ const all=s=>Array.from(w.document.querySelectorAll(s));
 function act(k){const sel='[data-act="'+k+'"]';const a=w.document.querySelector('dialog[open] '+sel)||$(sel);assert.ok(a,k);a.click()}
 function value(s,n){const inp=$(s);inp.value=n;inp.dispatchEvent(new w.Event('input'))}
 assert.equal(all('.part').length,8);assert.ok(+$('#totalNow').dataset.val<=8000);assert.equal(all('.offer').length,6);act('variant:1');assert.ok(all('.offer')[1].classList.contains('active'));act('condition');act('condition');
+act('lib');act('detail:g5060');$('#jdList').value='3200';$('#jdCoupon').value='2999';act('jdCoupon:g5060');
+assert.equal(w.eval('price(byId.g5060,quotes)'),2999);
+act('detail:g5060');act('jdReset:g5060');act('home');
+assert.equal(w.eval('price(byId.g5060,quotes)'),3199);
 act('scores');assert.ok($('#dialog').open);act('close');
 act('checks');assert.equal(all('.checkrow').length,6);act('close');
 act('swap:gpu');act('try:g5070');act('tryRaise:g5070');assert.ok($('.pinbar'));

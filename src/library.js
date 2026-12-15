@@ -22,27 +22,27 @@ function results(){
  $('#found').textContent=`共 ${shown.length} 项 · 点击型号查看两种用途评分、注意事项和报价`;
  $('#results').innerHTML=shown.map(a=>`<div class="tile">
   <button class="rowMain" data-act="detail:${a.id}">${art(a.id==='gig'?'cpu':a.k,true)}<span><strong>${a.name}</strong><small>${a.spec}</small></span></button>
-  <p>${a.why}。</p><div class="line">${badge(score(a,use,quotes))}<small>${categories[a.k]}</small><span class="price">${a.price?(quotes[a.id]?'自填 ':'')+money(price(a,quotes)):'已包含'}</span>${btn('detail:'+a.id,'看详情','','swap')}</div></div>`).join('')||
+  <p>${a.why}。</p><div class="line">${badge(score(a,use,quotes))}<small>${categories[a.k]}</small><span class="price">${a.price?(priceOrigin(a)+' ')+money(price(a,quotes)):'已包含'}</span>${btn('detail:'+a.id,'看详情','','swap')}</div></div>`).join('')||
  `<div class="empty"><h2>本地库未收录此型号</h2><p>试试简短型号或清除分类。未收录的硬件不会自动生成评分。</p>${btn('search','清空搜索','reset','outline')}　${query.trim()?ext(jd(query.trim()),'去京东搜索'):''}</div>`;
 }
 function swap(k){
  const current=plan.parts[k];
- modal('更换'+categories[k],`<p>选定后会固定这件配件，其他未固定配件随预算重新搭配。</p>
+ modal('更换'+categories[k],`<p>选定后会固定这件配件，其他未固定配件随预算重新搭配。主板只显示符合当前处理器初筛规则的型号。</p>
  ${pins[k]?`<div class="note line">当前已固定 ${current.name} ${btn('release:'+current.id,'解除固定','pin','textbtn')}</div>`:''}
- ${group[k].map(a=>`<div class="option"><button class="rowMain" data-act="detail:${a.id}"><strong>${a.name} ${a===current?'<span class="tag">当前</span>':''}</strong><small>${a.spec}</small><small>${a.why}</small></button>
+ ${group[k].filter(a=>k==='board'?compatibleBoard(plan.parts.cpu,a):k==='cpu'&&pins.board?compatibleBoard(a,plan.parts.board):true).map(a=>`<div class="option"><button class="rowMain" data-act="detail:${a.id}"><strong>${a.name} ${a===current?'<span class="tag">当前</span>':''}</strong><small>${a.spec}</small><small>${a.why}</small></button>
  <div>${badge(score(a,use,quotes))}<span class="price">${money(price(a,quotes))}</span></div>
  ${btn('try:'+a.id,'选用','','outline')}</div>`).join('')}`,true);
 }
 function detail(a){
  const match=page==='home'&&plan?.parts?.[a.k]?.id===a.id;
  const cpu=match?plan.parts.cpu:undefined,lp=a.k==='lap';
- const prices=a.price?`<h3>参考价 ${money(a.price)} ${quotes[a.id]?'<span class="tag">已使用自填价</span>':''}</h3>
+ const prices=a.price?`<h3>估价 ${money(a.price)} · 当前采用${priceOrigin(a)} ${quotes[a.id]?'<span class="tag">已使用自填价</span>':''}</h3>
  <div class="query"><label for="quote">我的报价</label><input id="quote" type="number" class="input" value="${price(a,quotes)}" min="1" max="99999" step="1" aria-label="我的报价">元 ${btn('quote:'+a.id,'更新价格','','soft')}${quotes[a.id]?btn('unquote:'+a.id,'还原','','textbtn'):''}</div>
  <small id="qtip">${lp?'参考历史发布或上市价，库存与实际售价可能不同。':'台式配件使用估算价，独显按芯片系列归类。'} 改价会重新计算推荐。</small>`:'<div class="note">核显包含在处理器价格内。游戏分会根据实际处理器调整。</div>';
  modal(categories[a.k]+'详情',`<div class="dt">${art(a.id==='gig'?'cpu':a.k)}<div><strong>${a.name}</strong><p>${a.spec}</p><div style="margin-top:7px">游戏 ${badge(score(a,'game',quotes,cpu))} 办公 ${badge(score(a,'office',quotes,cpu))}</div></div></div>
  <h3>推荐理由</h3><p>${a.why}。${match&&reason(a,plan.parts,use)!==a.why?reason(a,plan.parts,use)+'。':''}</p>
  <h3>要留意的地方</h3><p>${a.con}</p>
- ${prices}<div class="links">${a.url?ext(a.url,lp?'查看发布资料':'查看厂商规格'):ext(guide,'装机价格参考')}${a.price?ext(jd(a.name+(lp?' '+a.cpu+' '+a.gpu+' '+a.ram+'G':'')),'去京东比价'):''}</div>
+ ${prices}${a.price?rateDetails(a):''}<div class="links">${a.url?ext(a.url,lp?'查看发布资料':'查看厂商规格'):ext(guide,'装机价格参考')}${a.price?ext(jd(a.name+(lp?' '+a.cpu+' '+a.gpu+' '+a.ram+'G':'')),'去京东比价'):''}</div>
  <div class="actions">${btn('close','关闭','','outline')}${btn(lp?'pick:'+a.id:'try:'+a.id,lp?'查看这款整机':'用它搭配主机',lp?'lap':'pin','primary')}</div>`);
 }
 function attempt(a,only=false,raise=false){
@@ -70,7 +70,7 @@ function help(){
  <p>笔记本按整机评分，列表只展示预算内的机型。型号、年份、处理器和显卡都要对上。同名笔记本显卡和台式机显卡的性能可能差很多。</p>
  <h3>评分含义</h3><p>评分是基于规格和用途的人工估计，不是实测。分数适合在同一品类中比较。点推荐卡的分数查看当前权重、适配度和排序依据。</p>
  <h3>价格和数据</h3><p>本地库整理于 2026 年 12 月 15 日，含 ${db.length-group.lap.length} 个台式机选项、${group.lap.length} 款笔记本。台式机参考国内渠道行情估算，二手件单独标明，散片与盒装、不同品牌和保修条件会有差价，笔记本参考历史上市资料，不含补贴，不保证有货。请以商家当日报价为准。台式机预算只含主机硬件。</p>
- <p>点击型号可以去京东比价，填入实际到手价后重算。配件图片仅示意类别。电源余量、散热等级和机箱预留均为初筛条件，下单前请商家按具体版本复核。</p>
+ <p>点击型号可以去京东比价，分别录入新品标价与券后价后重算。每日自动同步电脑报价网未税渠道行情，缓存超过次日回退估价。配件图片仅示意类别。电源余量、散热等级和机箱预留均为初筛条件，下单前请商家按具体版本复核。</p>
  <div class="links">${ext(guide,'电脑报价网 · 渠道参考')}${ext(ng+'5060-family/','NVIDIA · 电源规格')}${ext(ryzen,'AMD · 处理器')}${ext(byId.ba.url,'微星 · 主板')}${ext(byId.xb.url,'君主 · 机箱')}${ext(byId.ltb.url,'IT之家 · 机型示例')}</div>
  <h3>本地保存</h3><p>按 Ctrl + K 搜索内置库。方案和自填价保存在本机，只有点击外部链接才会打开浏览器。已保存的方案保留当时的价格，可从“我的方案”比较或导出为文本。</p>
  <div class="actions">${btn('close','知道了','ok','primary')}</div>`,true);

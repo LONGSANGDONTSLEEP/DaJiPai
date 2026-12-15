@@ -86,6 +86,18 @@ for(const [id,name,p,g,o,cores,socket,power,ig,iv,why,con] of [
  add('cpu','c'+id,name,p,g,o,`${cores} · ${socket} · ${ig||'无核显'}`,why||(ig?'自带显示核心，可独立输出画面':'搭配独显使用，适合游戏主机'),con||(name.includes('二手')?'二手估价，请核实成色与质保。':'装机前请核对主板 BIOS 支持列表。'),{socket,power,ig,iv,alias:'CPU '+(socket!=='LGA1700'?'Ryzen AMD R'+name.match(/锐龙 (\d)/)[1]:'Intel 酷睿'),url:socket==='AM5'?ryzen:null});
 }
 for(const [id,name,p,g,o,socket,ddr,tier,why,con,slug] of [
+ ['55','微星 B550M-A PRO',399,74,78,'AM4',4,1,'适合六核 AM4 主机','核对出厂 BIOS 和内存槽数量。','B550M-A-PRO'],
+ ['55w','微星 B550M PRO-VDH WIFI',529,83,85,'AM4',4,2,'带无线网络，适合八核 AM4','新款 GT 需确认 BIOS。','B550M-PRO-VDH-WIFI'],
+ ['76e','微星 PRO B760M-E DDR4',499,77,79,'LGA1700',4,1,'适合入门酷睿','仅搭配 DDR4。','PRO-B760M-E-DDR4'],
+ ['76p','微星 PRO B760M-P DDR4',559,80,81,'LGA1700',4,1,'沿用 DDR4 平台','14 代需核对 BIOS。','PRO-B760M-P-DDR4'],
+ ['76g4','微星 B760M GAMING PLUS WIFI DDR4',759,89,90,'LGA1700',4,2,'适合 DDR4 游戏主机','不可用 DDR5。','B760M-GAMING-PLUS-WIFI-DDR4'],
+ ['76g5','微星 B760M GAMING PLUS WIFI',819,91,92,'LGA1700',5,2,'适合 DDR5 高刷游戏主机','核对内存版本。','B760M-GAMING-PLUS-WIFI'],
+ ['76t','微星 MAG B760M MORTAR WIFI',999,95,94,'LGA1700',5,3,'适合高负载酷睿配置','注意区分 DDR4 和二代款。','MAG-B760M-MORTAR-WIFI'],
+ ['65b','微星 PRO B650M-B',559,80,83,'AM5',5,1,'控制 AM5 平台预算','扩展位有限。','PRO-B650M-B'],
+ ['65t','微星 MAG B650M MORTAR WIFI',1059,96,95,'AM5',5,3,'适合多核 AM5 平台','锐龙 9000 需核对 BIOS。','MAG-B650M-MORTAR-WIFI'],
+ ['85g','微星 B850M GAMING PLUS WIFI',1099,96,95,'AM5',5,3,'适合锐龙 9000 游戏平台','核对具体无线版本。','B850M-GAMING-PLUS-WIFI'],
+ ['85e','微星 B850M GAMING PLUS WIFI6E',999,95,94,'AM5',5,3,'适合新版 AM5 平台','核对无线模块版本。','B850M-GAMING-PLUS-WIFI6E'],
+ ['85t','微星 MAG B850M MORTAR WIFI',1349,98,97,'AM5',5,3,'适合高负载多核主机','低预算可优先考虑 B650。','MAG-B850M-MORTAR-WIFI'],
  ['am','微星 A520M-A PRO',289,66,71,'AM4',4,1,'匹配入门 AM4 核显平台，降低装机开销','无板载 Wi-Fi，老主板需核实 BIOS 版本。','A520M-A-PRO'],
  ['h','微星 PRO H610M-E DDR4',375,68,77,'LGA1700',4,1,'紧凑入门主板，保留更多预算给处理器','内存和硬盘扩展位少，适合基础配置。','PRO-H610M-E-DDR4'],
  ['b','微星 PRO B760M-A WIFI DDR4',685,86,90,'LGA1700',4,2,'自带无线网络，沿用实惠的 DDR4 内存','无法使用 DDR5 内存，未来换平台可能需换内存。','PRO-B760M-A-WIFI-DDR4'],
@@ -98,16 +110,28 @@ for(const [ddr,size,p,g,o] of [[4,16,389,74,79],[4,32,759,89,93],[4,64,1499,90,9
  add('ram','r'+ddr+size,`金士顿 FURY Beast ${size}GB DDR${ddr}`,p,g,o,`DDR${ddr}-${f} · ${size/2}GB × 2 · 台式机`,size===16?'双通道起步，日常使用成本更低':size===32?'双通道大容量，多开程序不易卡顿':'大容量适合虚拟机和大型工程文件',size===16?'大型游戏和浏览器同时打开时可能不够用。':size===32?'频率取决于主板、处理器及内存设置，默认可能降频。':'普通用途很难用满，除非有重度多开需求。',{ddr,size,alias:'RAM Kingston 骇客神条 '+size+'G'});
 }
 for(const [id,name,p,g,o,size,why,con] of [
+ ['nv5','金士顿 NV3 500GB',339,68,76,500,'入门系统盘','大文件写入会降速。'],
+ ['nv1','金士顿 NV3 1TB',499,82,86,1000,'适合常用软件和游戏','缓存外速度有限。'],
+ ['nv2','金士顿 NV3 2TB',939,91,91,2000,'满足大容量需求','持续写入性能有波动。'],
+ ['nm1','雷克沙 NM790 1TB',565,88,89,1000,'适合游戏加载','关注硬盘温度。'],
+ ['w1','西数 WD_BLACK SN850X 1TB',759,91,91,1000,'高性能系统盘','建议安装散热片。'],
+ ['w2','西数 WD_BLACK SN850X 2TB',1339,97,96,2000,'适合大型游戏库','确认散热空间。'],
+ ['w4','西数 WD_BLACK SN850X 4TB',2499,98,98,4000,'适合素材库','需要额外备份。'],
+ ['p2','三星 990 PRO 2TB',1459,97,97,2000,'适合重度读写','注意固件版本。'],
+ ['p4','三星 990 PRO 4TB',2799,99,99,4000,'适合大型工程','需留意硬盘温度。'],
  ['8','西数 WD_BLACK SN850X 8TB',4899,98,99,8000,'适合大型素材库和高容量本地项目','双面颗粒需核实主板散热片间隙，重要资料另做备份。'],
  ['25','金士顿 NV2 250GB',239,48,62,250,'满足系统和基础文档存储，压低初装成本','系统更新后剩余空间很少，建议尽快扩容。'],
  ['5','铠侠 EXCERIA G2 500GB',399,66,75,500,'控制初装成本，系统和常用软件够用','安装几个大型游戏就可能接近满盘。'],
  ['1','西数 WD Blue SN580 1TB',539,85,88,1000,'容量和速度均衡，兼顾系统和常用文件','持续写入大量文件时速度会有波动。'],
  ['2','雷克沙 NM790 2TB',999,96,95,2000,'多装几款大型游戏，也能留出更新空间','长时间传输大文件时要注意硬盘散热。'],
  ['4','雷克沙 NM790 4TB',1999,98,98,4000,'适合大型游戏库、视频与本地项目归档','单盘容量再大也需要备份重要文件。']
-])add('ssd','s'+id,name,p,g,o,`M.2 2280 · NVMe · PCIe ${size===500?3:4}.0`,why,con,{size,alias:'SSD 存储 硬盘 固态 '+(size===250?'Kingston':size===500?'KIOXIA':size>=8000||size===1000?'西部数据 Western Digital':'Lexar')});
+])add('ssd','s'+id,name,p,g,o,`M.2 2280 · NVMe · PCIe ${id==='5'?3:4}.0`,why,con,{size,alias:'SSD 存储 硬盘 固态 '+(size===250?'Kingston':size===500?'KIOXIA':id.startsWith('p')?'Samsung':id.startsWith('nv')?'Kingston':id.startsWith('w')||id==='8'||id==='1'?'西部数据 Western Digital':'Lexar')});
 for(const [w,name,p,grade] of [[450,'海盗船 CV450',225,'铜牌'],[550,'微星 MAG A550BN',285,'铜牌'],[650,'微星 MAG A650BN',359,'铜牌'],[750,'微星 MAG A750GL PCIE5',515,'金牌'],[850,'微星 MAG A850GL PCIE5',629,'金牌'],[1000,'微星 MPG A1000G PCIE5',925,'金牌']])
  add('psu','p'+w,name+' '+w+'W',p,w>=750?96:w>=550?87:75,w>=750?89:85,`额定 ${w}W · 80 PLUS ${grade} · ATX`,w>=750?'金牌全模组，方便走线与独显供电':w>=550?'覆盖主流显卡的供电需求，成本适中':'满足基础主机供电，控制总价',w<750?'升级高功耗显卡前，请核对额定功率和供电线数量。':'必须使用该型号原配模组线，避免混用其他电源线材。',{w,alias:w===450?'PSU Corsair 供电':'PSU MSI 供电'});
 for(const [id,name,p,g,o,h,level,why,tip,slug] of [
+ ['ak','利民 AK120 SE',89,81,84,148,1,'五热管单塔，节省空间','高功耗平台建议使用双塔。','assassin-king-120-se'],
+ ['ba','利民 BA120 SE',109,85,87,148,1,'六热管单塔，适合紧凑主机','检查内存净空。','burst-assassin-120-se'],
+ ['pa','利民 PA120',179,94,93,157,2,'双塔双风扇，适合持续负载','需核对内存和机箱余量。','peerless-assassin-120/'],
  ['x','利民 AX120 R SE',79,79,83,148,1,'单塔风冷，结构简单、占用空间小','长时间满载时，风扇转速和噪声会上升。','assassin-x-120-refined-se'],
  ['p','利民 PA120 SE',159,93,94,155,2,'双塔风冷，长时间高负载更从容','前风扇可能遮挡高马甲内存，需确认安装高度。','peerless-assassin-120-se'],
  ['s','利民 PS120 SE',199,97,95,154,3,'七热管双塔，适合高负载处理器','占用主板上方空间较大，请核对内存避让。','phantom-spirit-120-se']
@@ -117,3 +141,10 @@ for(const [id,name,p,g,o,len,h,why,con,url] of [
  ['l','君主 AIR 100 LITE',249,87,90,330,161,'网孔前面板，兼顾体积和进风','装长显卡或高塔散热器时，内部空间会较紧。','https://www.montechpc.com/air-100-lite'],
  ['b','君主 AIR 903 BASE',339,96,88,400,180,'大面积网孔和宽敞风道，利于显卡散热','体积较大，网孔设计也更容易听到风扇声。','https://www.montechpc.com/air-903-base']
 ]) add('box','x'+id,name,p,g,o,`支持 M-ATX · 显卡 ≤ ${len}mm · 风冷 ≤ ${h}mm`,why,con,{len,h,url,alias:'case 机柜 '+(id==='d'?'deepcool':'montech')});
+
+for(const [id,name,w,p] of [['x6','长城 X6',650,339],['x7','长城 X7 ATX 3.1',750,449],['x8','长城 X8',850,559],['wd5','航嘉 WD500K',500,259],['wd6','航嘉 WD650K',650,369],['wd7','航嘉 WD750K',750,469]])
+ add('psu','p'+id,name+' '+w+'W',p,w>=750?93:85,87,'额定 '+w+'W · 金牌','满足对应功耗档的供电需求','请核对显卡供电线数量和具体版本。',{w,alias:'PSU 电源'});
+for(const [id,name,h,len,p] of [['a21','华硕 A21 白色',165,380,379],['gt','华硕 TUF GT502 白色',163,400,749],['air','君主 AIR 903 MAX',180,400,399],['ch','九州风神 CH370',165,320,239]])
+ add('box','x'+id,name,p,len>=380?95:87,89,'M-ATX · 显卡 ≤ '+len+'mm · 风冷 ≤ '+h+'mm','支持库内 M-ATX 主板','加装冷排后需重新测量显卡净空。',{len,h,alias:'case'});
+for(const [id,name,ddr,size,f,p] of [['v16','金士顿 ValueRAM',4,16,3200,365],['v32','金士顿 ValueRAM',4,32,3200,719],['f32','金士顿 FURY Beast',5,32,6000,1699],['f64','金士顿 FURY Beast',5,64,6000,3399],['d32','威刚 XPG 龙耀 D35',4,32,3200,729],['a32','威刚 XPG LANCER',5,32,6000,1599]])
+ add('ram','r'+id,name+' '+size+'GB DDR'+ddr+'-'+f,p,size===16?72:ddr===5?96:88,size===16?78:size===32?94:98,'DDR'+ddr+' · '+size/2+'GB × 2','双通道套装','高频需确认 CPU、主板和内存兼容列表。',{size,ddr,alias:'RAM'});

@@ -80,7 +80,7 @@ function home(){
   plan=rows.find(r=>r.lap.id===chosen)||rows[0];
   if(chosen&&plan)notes=[btn('auto',plan.lap.name+ic('close',14),'pin','tag')];
  }
- const banner=notes.length?`<div class="line note pinbar"><div class="hgroup">已固定 ${notes.join('')}</div>${btn('auto','恢复智能推荐','reset')}</div>`:'';
+ const banner='<div id="market">'+marketBar()+'</div>'+(notes.length?`<div class="line note pinbar"><div class="hgroup">已固定 ${notes.join('')}</div>${btn('auto','恢复智能推荐','reset')}</div>`:'');
  if(!plan){
   const possible=minimum&&minimum<=25000;
   view.innerHTML=banner+(mode==='desk'&&newOnly?btn('condition','允许二手配件','','outline'):'')+`<div class="empty card">${art(mode==='desk'?'box':'lap')}<h2>${minimum?'当前预算还差 '+money(minimum-budget):'固定的配件无法搭配'}</h2><p>${minimum?`本地库内符合条件的最低参考价为 ${money(minimum)}。`:'请解除一项固定配件后重试。'}${notes.length?'可取消固定，让系统重新搭配。':''}</p>${possible?btn('raise:'+minimum,'将预算调至 '+money(minimum),'wallet','primary'):btn(notes.length?'auto':'lib',notes.length?'恢复自动推荐':'查看硬件库','reset','primary')}</div>`;
@@ -91,13 +91,13 @@ function home(){
  view.innerHTML=banner+(mode==="desk"?picker():"")+`<div class="layout"><section class="card left" id="currentList" data-use="${use}" data-rates="${esc(JSON.stringify(quotes))}">${mode==='desk'?desktop():notebooks(rows)}</section>${summary(story)}</div>`;
 }
 function desktop(){
- return `<div class="panelTitle"><div class="hgroup">${ic('list',21)}<h2>配置清单</h2><span class="count">${plan.parts.gpu.w?8:7} 件</span></div>${btn('checks','适配检查通过 '+ic('chev',15),'shield','safe')}</div>
+ return `<div class="panelTitle"><div class="hgroup">${ic('list',21)}<h2>配置清单</h2><span class="count">${plan.parts.gpu.w?8:7} 件</span></div>${btn('checks','适配初筛 '+ic('chev',15),'shield','safe')}</div>
  <div class="gridrow colhead"><span>配件</span><span>型号与推荐理由</span><span>评分</span><span>参考价</span><span>操作</span></div>`+
  keys.map(k=>{
   const a=plan.parts[k],r=reason(a,plan.parts,use);
   return `<div class="part gridrow"><span class="kind">${categories[k]}</span>
    <button class="rowMain" data-act="detail:${a.id}" title="${a.spec}&#10;${r} · 查看详情">${art(a.id==='gig'?'cpu':k,true)}<span><strong>${partName(a,plan.parts)}</strong><small>${r}</small></span></button>
-   ${badge(score(a,use,quotes,plan.parts.cpu))}<span class="price">${a.id==='gig'?'已包含':money(price(a,quotes))}</span>
+   ${badge(score(a,use,quotes,plan.parts.cpu))}<span class="price">${a.id==='gig'?'已包含':money(price(a,quotes))+'<small style="display:block">'+priceOrigin(a)+'</small>'}</span>
    ${btn('swap:'+k,pins[k]?'固定':'更换',pins[k]?'pin':'swap','swap'+(pins[k]?' fixed':''),`title="更换${categories[k]}" aria-label="更换${categories[k]}"`)}</div>`;
  }).join('');
 }
@@ -126,14 +126,14 @@ function summary(story){
 function checks(){
  const {gpu:g,cpu:c,ram:r,board:b,box:x,psu:u,cool:t}=plan.parts;
  const notes=[
- ['处理器和主板',`两者均为 ${c.socket} 插槽。下单前确认主板的 BIOS 版本支持所选 CPU。`],
+ ['处理器和主板',`${c.name} 搭配 ${b.name}，符合 ${c.socket} 平台、代际与供电分档。下单前确认主板的 BIOS 版本支持所选 CPU。`],
  ['内存与硬盘',`主板支持 DDR${b.ddr}，匹配 ${r.size}GB 套装。硬盘使用 M.2 NVMe 接口，实际速度受插槽代际限制。`],
  ['画面输出',g.w?'显示器接在独立显卡上。':`${c.ig} 已集成在处理器内，显示器接主板。`],
  ['电源余量',`选用 ${u.w}W，估算下限 ${powerFloor(g,c)}W。按处理器功耗预算 ${c.power}W、显卡参考功耗 ${g.w}W、其他 80W 加 35% 余量，再与显卡电源建议取较大值。`],
  ['散热与主板尺寸',`机箱支持 M-ATX 主板，风冷高 ${t.h}mm，机箱限高 ${x.h}mm。安装前再核对内存高度和散热扣具。`],
  ['显卡空间',g.w?`按显卡预留长度 ${g.len}mm 筛选，机箱限长 ${x.len}mm。预留值为估算，请核对实际品牌的卡长、厚度和供电线弯折空间。`:'使用核显，无独显尺寸限制。']
  ];
- modal('适配检查',`<div class="note">通过本地规则筛选。适配度是搭配均衡分，不能保证所有品牌版本都能直接安装。</div>`+notes.map(([n,v])=>`<div class="checkrow">${ic('shield',19)}<div><b>${n}</b><p>${v}</p></div></div>`).join('')+'<h3>可能的不足</h3>'+list(narrative(plan,use).risks)+'<div class="note warm">下单前请商家按完整型号再次核对显卡、电源接口、主板固件和尺寸。预算不含显示器、键鼠、系统授权和装机费。</div>');
+ modal('适配检查',`<div class="note">${ext(b.supportURL,"核对厂商 CPU 支持列表和最低 BIOS")} · 通过本地规则筛选。适配度是搭配均衡分，不能保证所有品牌版本都能直接安装。</div>`+notes.map(([n,v])=>`<div class="checkrow">${ic('shield',19)}<div><b>${n}</b><p>${v}</p></div></div>`).join('')+'<h3>可能的不足</h3>'+list(narrative(plan,use).risks)+'<div class="note warm">下单前请商家按完整型号再次核对显卡、电源接口、主板固件和尺寸。预算不含显示器、键鼠、系统授权和装机费。</div>');
 }
 function scoring(){
  const parts=plan?.parts;

@@ -3,7 +3,7 @@ function snapshot(){
  const story=narrative(plan,use);
  const items=plan.lap?[plan.lap]:keys.map(k=>plan.parts[k]);
  return {title:plan.lap?.name||story.title,mode,use,budget,when:new Date().toLocaleDateString('zh-CN'),total:plan.total,grade:plan.grade,fit:plan.fit,
-  ids:items.map(a=>a.id),prices:items.map(a=>price(a,quotes)),scores:items.map(a=>score(a,use,quotes,plan.parts?.cpu)),
+  origins:items.map(priceOrigin),ids:items.map(a=>a.id),prices:items.map(a=>price(a,quotes)),scores:items.map(a=>score(a,use,quotes,plan.parts?.cpu)),
   why:story.why,risks:story.risks,reasons:items.map(a=>reason(a,plan.parts,use))};
 }
 function saveDialog(){
@@ -18,7 +18,7 @@ function formatRecord(r){
  `预算 ${money(r.budget)}   合计 ${money(r.total)}   结余 ${money(r.budget-r.total)}`,''];
  r.ids.forEach((id,i)=>{
   const a=byId[id];
-  out.push(`${categories[a.k]}   ${a.name}   ${money(r.prices[i])}   ${r.scores[i]} 分`,a.spec,r.reasons[i]+'。', '注意 '+a.con,'');
+  out.push(`${categories[a.k]}   ${a.name}   ${money(r.prices[i])} ${r.origins?.[i]||""}   ${r.scores[i]} 分`,a.spec,r.reasons[i]+'。', '注意 '+a.con,'');
  });
  out.push('推荐理由',...r.why,'','可能的不足',...r.risks,'','金额为参考价或自填价，分数为用途估计。');
  if(r.mode==='desk')out.push('不含显示器、键鼠、系统授权和装机费。请复核 BIOS 支持、显卡实际尺寸、供电接口和散热空间。');
@@ -65,6 +65,9 @@ function record(i){
 function act(str){
  const [action,v]=str.split(':'),a=byId[v];
  switch(action){
+  case 'refresh':refreshMarket();break;
+  case 'autoPrice':auto=!auto;cacheMarket();home();break;
+  case 'jdList':case 'jdCoupon':case 'jdReset':applyJD(action,a);break;
   case 'variant':selection=+v;home();break;
   case 'condition':newOnly=!newOnly;index=null;home();break;
   case 'home':case 'lib':case 'saved':if(action==='lib'){category='';query=''}navigate(action);break;
@@ -135,4 +138,15 @@ amt.onblur=()=>{
  changeBudget(+value);
 };
 amt.onkeydown=e=>{if(e.key==='Enter')amt.blur();if(e.key==='Escape'){amt.value=budget;amt.blur()}};
-update();if(!storageOK)toast('本地记录读取失败，建议使用导出清单');
+syncRates();update();
+function checkDate(){
+ if(!auto||typeof fetch!=='function')return;
+ const cycle=t=>day(t-11*3600000);
+ if(cycle(updated)!==cycle(Date.now()))refreshMarket();
+}
+checkDate();
+if(typeof fetch==='function'){
+ let lastDay=day();
+ setInterval(()=>{if(lastDay!==day()){lastDay=day();syncRates();if(!dlg.open)update()}checkDate()},3600000);
+}
+if(!storageOK)toast('本地记录读取失败，建议使用导出清单');
