@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>搭机派 · 电脑选购助手</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+ <div class="wrap navline">
+  <button class="brand" data-act="home"><svg viewBox="0 0 40 40" width="37" height="37"><defs><linearGradient id="logog" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#588bff"/><stop offset="1" stop-color="#2442e5"/></linearGradient></defs><rect x="0" y="0" width="40" height="40" rx="12" fill="url(#logog)"/><path d="m20 6 13 7-13 7L7 13z" fill="white"/><path d="M7 16.5 18.4 23v11L7 27.6z" fill="#b8d9ff"/><path d="M33 16.5 21.6 23v11L33 27.6z" fill="white"/></svg>搭机派</button>
+  <nav id="nav"></nav>
+  <div class="global"><button class="searchBtn" data-act="search"><i data-ic="search"></i>搜索硬件或笔记本<kbd>Ctrl K</kbd></button><button class="plain help" data-act="help" title="新手指南与数据来源" aria-label="新手指南"><i data-ic="help"></i></button></div>
+ </div>
+</header>
+<div class="wrap" id="main">
+ <section class="filters card" id="filters">
+  <div><div class="label">电脑类型</div><div class="seg" id="mode"></div></div>
+  <div><div class="label">主要用途</div><div class="seg" id="use"></div></div>
+  <div class="budget">
+   <div class="budgetTop"><label for="amount" class="label">预算上限</label><div class="amount"><b>¥</b><input id="amount" inputmode="numeric" value="8,000" maxlength="7" aria-label="输入预算金额"><i data-ic="edit"></i></div></div>
+   <input id="range" type="range" min="2000" max="25000" step="1" aria-label="预算上限">
+   <div class="ticks"><span>¥2,000</span><span>¥25,000</span></div>
+  </div>
+ </section>
+ <main id="view"></main>
+ <div class="foot"><span><i data-ic="info"></i> 人民币参考价 · 台式机仅含主机 · 图片为品类示意</span><button data-act="help">评分与数据说明 <i data-ic="chev"></i></button></div>
+</div>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+<div role="status" id="toast"></div>
+<script>/*SCRIPT*/</script>
+</body></html>

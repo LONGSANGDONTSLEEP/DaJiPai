@@ -1,0 +1,75 @@
+'use strict';
+const vm=require('vm'), fs=require('fs'), assert=require('node:assert/strict');
+process.chdir(__dirname);
+const text=name=>fs.readFileSync(name,'utf8');
+const sandbox=vm.createContext({assert,console});
+const code=['catalog','laptops','engine'].map(k=>text('src/'+k+'.js')).join('\n');
+vm.runInContext(code+`
+assert.equal(new Set(db.map(x=>x.id)).size,db.length);
+for(const a of db){
+ assert.ok(a.name && a.why && a.con && a.spec && a.price>=0 && a.office>0 && a.game>0);
+ if(a.k==='lap')continue;
+ const lock=configure('game',{},{[a.k]:a.id}).at(25000);
+ assert.ok(lock,'missing option '+a.id);
+ assert.equal(lock.parts[a.k],a);
+}
+let tested=0;
+for(const use of ['game','office']){
+ assert.equal(weights[use].reduce((a,b)=>a+b),100);
+ for(const q of [{},{g5070:3200,c960:890,r532:1800,bh:300,lg:8900},{r416:2200,tx:990}]){
+  const index=configure(use,q);
+  let last=0;
+  for(let b=2000;b<=25000;b+=1){
+   let plan=index.at(b);
+   if(!plan){assert.ok(b<index.min);continue}
+   assert.ok(plan.total<=b&&plan.grade>=last);
+   assert.equal(plan.total,keys.reduce((s,k)=>s+price(plan.parts[k],q),0));
+   assert.ok(constraints(...["cpu","gpu","board","ram","psu","cool","box"].map(k=>plan.parts[k])));
+   const {board,cpu,gpu,ram,box,psu,cool}=plan.parts;
+   assert.ok(board.socket===cpu.socket && board.ddr===ram.ddr && (gpu.w||cpu.ig));
+   assert.ok(box.len>=gpu.len && box.h>=cool.h && psu.w>=gpu.min);
+   last=plan.grade;tested++;
+   if(b%100===0){
+    const arr=laptops(use,q,b);
+    assert.ok(arr.every(a=>a.total<=b)&&arr.length>0);
+    assert.ok(narrative({...plan,quotes:q},use).risks.length>=2);
+   }
+  }
+ }
+}
+assert.equal(configure('game',{}, {cpu:'c124f',gpu:'gig'}).min,undefined);
+assert.equal(configure('game',{}, {board:'bam',ram:'r532'}).min,undefined);
+assert.equal(configure('office',{}, {gpu:'g5080',psu:'p450'}).min,undefined);
+console.log('Catalog',db.length, 'Desktop',db.length-group.lap.length,'Laptops',group.lap.length,'Valid budget results',tested);
+`,sandbox);
+if(!process.argv.includes('--ui'))process.exit(0);
+const {JSDOM}=require('./build/node_modules/jsdom');
+const html=text('搭机派网页版.html').replace(/<style>[\s\S]*?<\/style>/,'');
+const errors=[];const d=new JSDOM(html,{url:'https://test.invalid/',runScripts:'dangerously',beforeParse(w){
+ w.scrollTo=()=>{};w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+ w.HTMLDialogElement.prototype.close=function(){this.open=false};
+ w.addEventListener('error',e=>errors.push(e.message));
+}});
+const w=d.window, $=s=>w.document.querySelector(s);
+const all=s=>Array.from(w.document.querySelectorAll(s));
+function act(k){const sel='[data-act="'+k+'"]';const a=w.document.querySelector('dialog[open] '+sel)||$(sel);assert.ok(a,k);a.click()}
+function value(s,n){const inp=$(s);inp.value=n;inp.dispatchEvent(new w.Event('input'))}
+assert.equal(all('.part').length,8);assert.equal($('#totalNow').dataset.val,'7953');
+act('scores');assert.ok($('#dialog').open);act('close');
+act('checks');assert.equal(all('.checkrow').length,6);act('close');
+act('swap:gpu');act('try:g5070');act('tryRaise:g5070');assert.ok($('.pinbar'));
+value('#range',2000);assert.ok($('.empty'));act('auto');assert.equal(all('.part').length,8);
+value('#range',8000);act('use:office');assert.ok($('.part').textContent.includes('核显'));
+act('save');$('#titleInput').value='我的 <示例> & 测试';act('confirmSave');
+act('mode:lap');act('use:game');assert.ok(all('.laptop').length>2);act('pick:ljg');
+act('save');act('confirmSave');act('saved');assert.equal(all('.record').length,2);
+all('.compareBox').forEach(el=>el.click());act('compare');assert.ok($('#dialog').textContent.includes('差价'));act('close');
+act('record:1');act('restore:1');assert.equal(all('.part .fixed').length,8);act('auto');
+act('search');value('#q','rtx 5060 ti');assert.ok(all('.tile').length>=2);act('detail:g5060x');
+$('#quote').value=3456;act('quote:g5060x');act('detail:g5060x');assert.equal($('#quote').value,'3456');act('unquote:g5060x');
+value('#q','<测试>');assert.ok($('.empty'));act('home');act('help');act('close');
+act('saved');act('remove:1');act('delete:1');assert.equal(all('.record').length,1);
+assert.ok(w.eval('formatRecord(saved[0])').includes('推荐理由'));
+assert.equal(JSON.parse(w.localStorage.getItem('djp1')).saved.length,1);
+assert.deepEqual(errors,[]);w.close();console.log('UI flow tests passed');
+
