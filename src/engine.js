@@ -29,8 +29,22 @@ function compatibleBoard(c,b){
  if(c.socket!==b.socket||!b.support.has(c.id))return false;
  if(c.power>200&&b.tier<3||c.power>120&&b.tier<2)return false;
  if(['c570x','c790','c970','c770'].includes(c.id)&&b.tier<2)return false;
- if(b.tier===3&&c.game<80&&c.office<90)return false;
+
  return true;
+}
+// 三档按当前合适的同代内存主板报价等分，供电限制独立执行。
+function boardChoices(cpu,quotes={},ram=null,box=null){
+ const rows=group.board.filter(b=>compatibleBoard(cpu,b)&&(!ram||ram.ddr===b.ddr)&&(!box||!b.atx||box.atx))
+  .sort((a,b)=>price(a,quotes)-price(b,quotes)||a.id.localeCompare(b.id));
+ const options=[];
+ for(const ddr of [4,5]){
+  const subset=rows.filter(b=>b.ddr===ddr);
+  subset.forEach((b,i)=>options.push({board:b,band:Math.floor(i*3/subset.length)}));
+ }
+ return options;
+}
+function memoryFits(a,board,gpu){
+ return (!board||a.ddr===board.ddr)&&(!gpu||gpu.w<250||a.size>=32);
 }
 function fitScore(p){
  const {gpu:g,cpu:c,ram:r,ssd:s,psu:u,box:x,board:b,cool:t}=p;
@@ -56,7 +70,7 @@ function fitScore(p){
  return clamp(Math.round(f),0,100);
 }
 function constraints(c,g,b,r,u,t,x){
- return compatibleBoard(c,b)&&r.ddr===b.ddr&&(g.w>0||!!c.ig)&&u.w>=powerFloor(g,c)&&
+ return compatibleBoard(c,b)&&(!b.atx||x.atx)&&r.ddr===b.ddr&&(g.w>0||!!c.ig)&&u.w>=powerFloor(g,c)&&
  x.len>=g.len&&x.h>=t.h&&(c.power<=120||t.level>1)&&(c.power<=200||t.level===3)&&!(g.w>=250&&r.size<32);
 }
 function configure(use,quotes={},pins={},newOnly=false){
@@ -64,40 +78,66 @@ function configure(use,quotes={},pins={},newOnly=false){
  const costs={},ratings={};
  for(const a of db){costs[a.id]=price(a,quotes);ratings[a.id]=score(a,use,quotes)}
  // 每个处理器/显卡组合先筛选兼容附件，再保留不同价格档，避免全排列阻塞界面。
+ // 自动配单只在各档取代表，手动选择始终使用完整目录。
+ const costOrder=(a,b)=>costs[a.id]-costs[b.id];
+ function shortlist(items,k){
+  if(items.length<=k)return items;
+  const list=items.slice().sort(costOrder);
+  const top=list.reduce((a,b)=>ratings[b.id]>ratings[a.id]?b:a);
+  return [...new Set([list[0],top,list.at(-1),...Array.from({length:k-3},(_,i)=>list[Math.floor((i+1)*list.length/(k-2))])])];
+ }
+ const drives=shortlist(pool.ssd,6);
+ const memories=new Map();
+ for(const d of [4,5])for(const large of [true,false]){
+  const options=pool.ram.filter(a=>a.ddr===d&&(!large||a.size>=32));
+  memories.set(d+':'+large,shortlist(options,4));
+ }
  const kits=new Map();
- function accessories(cpu,gpu){
-  const min=powerFloor(gpu,cpu),key=[min,gpu.len,cpu.power].join('/');
+ function accessories(cpu,gpu,atx){
+  const min=powerFloor(gpu,cpu),key=[min,gpu.len,cpu.power,atx].join('/');
   if(kits.has(key))return kits.get(key);
   const all=[];
-  for(const psu of pool.psu)if(psu.w>=min)
-   for(const cool of pool.cool)if(cpu.power<=120||cool.level>1&&(cpu.power<=200||cool.level===3))
-    for(const box of pool.box)if(box.len>=gpu.len&&box.h>=cool.h){
+  const units=shortlist(pool.psu.filter(p=>p.w>=min),5);
+  const towers=pool.cool.filter(t=>cpu.power<=120||t.level>1&&(cpu.power<=200||t.level===3));
+  for(const cool of towers){
+   const cases=shortlist(pool.box.filter(x=>(!atx||x.atx)&&x.len>=gpu.len&&x.h>=cool.h),4);
+   for(const box of cases)for(const psu of units){
      const cost=costs[psu.id]+costs[cool.id]+costs[box.id];
      const rating=ratings[psu.id]*w[5]+ratings[cool.id]*w[6]+ratings[box.id]*w[7];
      all.push({psu,cool,box,cost,rating});
-    }
+   }
+  }
   all.sort((a,b)=>a.cost-b.cost||b.rating-a.rating);
   let best=-1;
   const list=all.filter(a=>{if(a.rating<=best)return false;best=a.rating;return true});
   if(list.length>1&&list.at(-1)!==all.at(-1))list.push(all.at(-1));
-  const sampled=list.length<=5?list:[0,.25,.5,.75,1].map(q=>list[Math.round(q*(list.length-1))]);
+  const sampled=list.length<=4?list:[0,.33,.67,1].map(q=>list[Math.round(q*(list.length-1))]);
   kits.set(key,sampled);return sampled;
+ }
+ const boards=new Map();
+ for(const cpu of pool.cpu){
+  const valid=pool.board.filter(b=>compatibleBoard(cpu,b));
+  const options=[];
+  for(const d of [4,5])for(const atx of [true,false]){
+   options.push(...shortlist(valid.filter(b=>b.ddr===d&&b.atx===atx),3));
+  }
+  boards.set(cpu,options);
  }
  const bands=[],best=new Map(), w=weights[use], gaming=use==='game';
  // 每个总价只保留最优组合。移除更贵且不占优的结果，滑动时只需查表。
  for(const cpu of pool.cpu)for(const gpu of pool.gpu){
   if(!gpu.w&&!cpu.ig)continue;
   const pair=[];bands.push(pair);
-  const bundles=accessories(cpu,gpu);
+
   const gs=gpu.w?ratings[gpu.id]:score(gpu,use,quotes,cpu);
-  for(const board of pool.board){
-   if(!compatibleBoard(cpu,board))continue;
-   for(const ram of pool.ram){
-    if(ram.ddr!==board.ddr||gpu.w>=250&&ram.size<32)continue;
+  for(const board of boards.get(cpu)){
+   const bundles=accessories(cpu,gpu,board.atx);
+   if(!bundles.length)continue;
+   for(const ram of memories.get(board.ddr+':'+(gpu.w>=250))){
     const fixed=gs*w[0]+ratings[cpu.id]*w[1]+ratings[board.id]*w[2]+ratings[ram.id]*w[3];
     const cost=costs[gpu.id]+costs[cpu.id]+costs[board.id]+costs[ram.id];
     for(const {psu,cool,box} of bundles){
-       for(const ssd of pool.ssd){
+       for(const ssd of drives){
         const total=cost+costs[ssd.id]+costs[psu.id]+costs[cool.id]+costs[box.id];
         if(total>25000)continue;
         const parts={gpu,cpu,board,ram,ssd,psu,cool,box};
@@ -159,7 +199,7 @@ function reason(a,p,use){
   case 'gpu':return !a.w?(use==='game'?'轻量游戏过渡，先省下独显预算':a.why):use==='office'?'独显适合图形工作，纯文档办公可省下这笔钱':a.why;
   case 'cpu':if(!g.w)return `自带 ${c.ig}，无需另买显卡`;
    return !c.ig?'搭配独显，无需额外为核显付费':c.why;
-  case 'board':return `匹配 ${c.socket} 接口和 DDR${r.ddr} 内存${['bh','bam'].includes(a.id)?'':'，带 Wi-Fi'}`;
+  case 'board':return `匹配 ${c.socket} 接口和 DDR${r.ddr} 内存${/WIFI/i.test(a.name)?'，带 Wi-Fi':''}`;
   case 'ram':return `DDR${r.ddr} 双通道，`+(r.size===16?'满足基础多任务':r.size===32?'多开应用更从容':'适合重度多开和虚拟机');
   case 'ssd':return a.size>=2000&&use==='office'?'多留空间存放项目文件和影像资料':a.why;
   case 'psu':return `额定 ${u.w}W，满足本套方案约 ${Math.ceil(powerFloor(g,c)/10)*10}W 的选型下限`;

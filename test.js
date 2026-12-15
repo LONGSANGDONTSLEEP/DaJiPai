@@ -3,7 +3,7 @@ const fs=require('fs'), assert=require('node:assert/strict');
 process.chdir(__dirname);
 const text=name=>fs.readFileSync(name,'utf8');
 
-const code=['catalog','laptops','engine'].map(k=>text('src/'+k+'.js')).join('\n');
+const code=['catalog','expansion','laptops','engine'].map(k=>text('src/'+k+'.js')).join('\n');
 new Function('assert',code+`
 assert.ok(!compatibleBoard(byId.c144f,byId.bh));
 assert.ok(!compatibleBoard(byId.c995,byId.bm));
@@ -11,6 +11,26 @@ assert.ok(!compatibleBoard(byId.c124,byId.ba));
 assert.ok(compatibleBoard(byId.c995,byId.b85t));
 assert.ok(compatibleBoard(byId.c144f,byId.b76g4));
 assert.equal(new Set(db.map(x=>x.id)).size,db.length);
+for(const k of ['box','psu'])assert.ok(new Set(group[k].map(x=>x.name)).size>=50);
+let least=999,verified=0;
+for(const cpu of group.cpu){
+ const choices=boardChoices(cpu);
+ for(const d of cpu.socket==='AM4'?[4]:cpu.socket==='AM5'?[5]:[4,5]){
+  const rows=choices.filter(x=>x.board.ddr===d);
+  least=Math.min(least,rows.length);
+  assert.ok(new Set(rows.map(x=>x.board.name)).size>=10,cpu.name+' D'+d);
+  assert.equal(new Set(rows.map(x=>x.band)).size,3);
+  for(const {board} of rows){
+   assert.ok(group.ram.some(r=>memoryFits(r,board,byId.gig)));
+   assert.ok(group.ram.every(r=>memoryFits(r,board,byId.gig)===(r.ddr===d)));
+   verified++;
+  }
+ }
+}
+console.log('CPU/board pairs',verified,'minimum per DDR generation',least);
+assert.equal(configure('game',{},{board:'board23',box:'xd'}).min,undefined);
+assert.equal(configure('game',{},{cpu:'c750',ram:'r432'}).min,undefined);
+assert.equal(configure('game',{},{cpu:'c124',board:'bb',ram:'r532'}).min,undefined);
 for(const a of db){
  assert.ok(a.name && a.why && a.con && a.spec && a.price>=0 && a.office>0 && a.game>0);
  if(a.k==='lap')continue;
@@ -42,7 +62,7 @@ for(const use of ['game','office']){
    assert.ok(constraints(...["cpu","gpu","board","ram","psu","cool","box"].map(k=>plan.parts[k])));
    const {board,cpu,gpu,ram,box,psu,cool}=plan.parts;
    assert.ok(board.socket===cpu.socket && board.ddr===ram.ddr && (gpu.w||cpu.ig));
-   assert.ok(box.len>=gpu.len && box.h>=cool.h && psu.w>=gpu.min);
+   assert.ok(!board.atx||box.atx);assert.ok(box.len>=gpu.len && box.h>=cool.h && psu.w>=gpu.min);
    last=plan.grade;tested++;
    if(b%100===0){
     const arr=laptops(use,q,b);
@@ -83,6 +103,10 @@ const all=s=>Array.from(w.document.querySelectorAll(s));
 function act(k){const sel='[data-act="'+k+'"]';const a=w.document.querySelector('dialog[open] '+sel)||$(sel);assert.ok(a,k);a.click()}
 function value(s,n){const inp=$(s);inp.value=n;inp.dispatchEvent(new w.Event('input'))}
 assert.equal(all('.part').length,8);assert.ok(+$('#totalNow').dataset.val<=8000);assert.equal(all('.offer').length,6);act('variant:1');assert.ok(all('.offer')[1].classList.contains('active'));act('condition');act('condition');
+act('swap:board');assert.equal(all('.boardBand').length,3);assert.ok(all('#dialog .option').length>=10);act('close');
+act('swap:ram');assert.ok(all('#dialog .option').every(el=>el.textContent.includes('DDR'+w.eval('plan.parts.board.ddr'))));act('close');
+act('swap:box');assert.ok(all('#dialog .option').length>=50);act('close');
+act('swap:psu');assert.ok(all('#dialog .option').length>=50);act('close');
 act('rank:0');
 for(let i=0;i<8;i++){act('rank:'+i);assert.equal(all('#dialog .option').length,10)}
 assert.ok(w.eval('jdLists.every((l,i)=>l.rows.every(r=>r[3]==="-"||byId[r[3]]?.k===keys[i]))'));

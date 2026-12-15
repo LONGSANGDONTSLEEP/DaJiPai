@@ -72,6 +72,7 @@ const models={
   "GT502弹药库（白色）": "xgt"
  }
 };
+for(const [id,key] of morePower)models.psu[key.trim()]=id;
 models.gpu={};
 const endpoint='https://www.yunzhuanmi.com/bj/api.php?action=list&size=200';
 const day=(t=Date.now())=>new Date(t+28800000).toISOString().slice(0,10);

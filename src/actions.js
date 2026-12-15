@@ -82,6 +82,7 @@ function act(str){
   case 'use':use=v;index=null;update();persist();break;
   case 'cat':category=v;library();break;
   case 'raise':changeBudget(+v);break;
+  case 'pickFilter':swap(...v.split('-'));break;
   case 'swap':swap(v);break;
   case 'detail':detail(a);break;
   case 'quote':case 'unquote':{

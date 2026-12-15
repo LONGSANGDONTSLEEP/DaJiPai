@@ -14,24 +14,67 @@ function normalize(s){return s.toLowerCase().replace(/[\s\-_.+·]/g,'')}
 function results(){
  const terms=query.trim().split(/\s+/).map(normalize);
  const shown=db.filter(a=>{
+  if(mode==='desk'&&a.k==='board'&&pins.cpu&&!compatibleBoard(byId[pins.cpu],a))return false;
+  if(mode==='desk'&&a.k==='board'&&pins.ram&&byId[pins.ram].ddr!==a.ddr)return false;
+  if(mode==='desk'&&a.k==='ram'&&(pins.board||pins.cpu)){
+   const board=byId[pins.board]||plan?.parts?.board;
+   if(!memoryFits(a,board,byId[pins.gpu]))return false;
+  }
   const corpus=normalize([a.name,a.spec,a.alias,categories[a.k],a.k,a.why].join(' '));
   return (!category||a.k===category)&&terms.every(t=>corpus.includes(t));
  });
  if(sort==='grade')shown.sort((a,b)=>score(b,use,quotes)-score(a,use,quotes));
  if(['low','high'].includes(sort))shown.sort((a,b)=>(sort==='low'?1:-1)*(price(a,quotes)-price(b,quotes)));
- $('#found').textContent=`共 ${shown.length} 项 · 点击型号查看两种用途评分、注意事项和报价`;
+ $('#found').textContent=`共 ${shown.length} 项${mode==="desk"&&(pins.cpu||pins.board||pins.ram)?" · 已按当前平台筛选主板和内存":""} · 点击型号查看两种用途评分、注意事项和报价`;
  $('#results').innerHTML=shown.map(a=>`<div class="tile">
   <button class="rowMain" data-act="detail:${a.id}">${art(a.id==='gig'?'cpu':a.k,true)}<span><strong>${a.name}</strong><small>${a.spec}</small></span></button>
   <p>${a.why}。</p><div class="line">${badge(score(a,use,quotes))}<small>${categories[a.k]}</small><span class="price">${a.price?(priceOrigin(a)+' ')+money(price(a,quotes)):'已包含'}</span>${btn('detail:'+a.id,'看详情','','swap')}</div></div>`).join('')||
  `<div class="empty"><h2>本地库未收录此型号</h2><p>试试简短型号或清除分类。未收录的硬件不会自动生成评分。</p>${btn('search','清空搜索','reset','outline')}　${query.trim()?ext(jd(query.trim()),'去京东搜索'):''}</div>`;
 }
-function swap(k){
- const current=plan.parts[k];
- modal('更换'+categories[k],`<p>选定后会固定这件配件，其他未固定配件随预算重新搭配。主板只显示符合当前处理器初筛规则的型号。</p>
- ${pins[k]?`<div class="note line">当前已固定 ${current.name} ${btn('release:'+current.id,'解除固定','pin','textbtn')}</div>`:''}
- ${group[k].filter(a=>k==='board'?compatibleBoard(plan.parts.cpu,a):k==='cpu'&&pins.board?compatibleBoard(a,plan.parts.board):true).map(a=>`<div class="option"><button class="rowMain" data-act="detail:${a.id}"><strong>${a.name} ${a===current?'<span class="tag">当前</span>':''}</strong><small>${a.spec}</small><small>${a.why}</small></button>
+function swap(k,filter='all'){
+ const current=plan.parts[k],p=plan.parts;
+ const fixed=key=>byId[pins[key]];
+ const bands=['入门','主流','高端'];
+ let hint='选中后固定此配件，其余未固定配件会按预算重算。',controls='',rows=group[k];
+ const chips=items=>'<div class="chips">'+items.map(([id,name])=>btn('pickFilter:'+k+'-'+id,name,'',filter===id?'active':'')).join('')+'</div>';
+ const option=a=>`<div class="option"><button class="rowMain" data-act="detail:${a.id}"><strong>${a.name} ${a===current?'<span class="tag">当前</span>':''}</strong><small>${a.spec}</small><small>${a.why}</small></button>
  <div>${badge(score(a,use,quotes))}<span class="price">${money(price(a,quotes))}</span></div>
- ${btn('try:'+a.id,'选用','','outline')}</div>`).join('')}`,true);
+ ${btn('try:'+a.id,'选用','','outline')}</div>`;
+ let body='';
+ if(k==='board'){
+  const all=boardChoices(p.cpu,quotes,fixed('ram'),fixed('box'));
+  const types=[...new Set(all.map(x=>x.board.ddr))];
+  if(types.length>1)controls=chips([['all','全部'],...types.map(d=>[String(d),'DDR'+d])]);
+  const shown=all.filter(x=>filter==='all'||String(x.board.ddr)===filter);
+  hint=p.cpu.name+' · '+shown.length+' 款 · '+types.map(d=>'DDR'+d).join(' / ')+'。按同代内存可选主板的当前价格分三档，选板后自动匹配内存和机箱。'+(pins.ram||pins.box?'已按固定内存或机箱筛选，解除固定可查看更多。':'');
+  body=bands.map((name,i)=>{
+   const items=shown.filter(x=>x.band===i).map(x=>x.board).sort((a,b)=>price(a,quotes)-price(b,quotes));
+   return items.length?'<h3 class="boardBand">'+name+' · '+items.length+' 款　'+money(price(items[0],quotes))+' – '+money(price(items.at(-1),quotes))+'</h3>'+items.map(option).join(''):'';
+  }).join('');
+ }else{
+  if(k==='ram'){
+   rows=rows.filter(r=>memoryFits(r,p.board,p.gpu));
+   hint=p.board.name+' · 仅显示 DDR'+p.board.ddr+(p.gpu.w>=250?'，当前显卡按至少 32GB 筛选':'')+'。如需切换内存代际，请先更换主板。';
+   controls=chips([['all','全部'],...Array.from(new Set(rows.map(a=>a.size))).sort((a,b)=>a-b).map(s=>[String(s),s+' GB'])]);
+   rows=rows.filter(a=>filter==='all'||String(a.size)===filter);
+  }
+  if(k==='cpu')rows=rows.filter(a=>group.board.some(b=>(!pins.board||pins.board===b.id)&&compatibleBoard(a,b)&&(!pins.ram||fixed('ram').ddr===b.ddr)&&(!pins.box||!b.atx||fixed('box').atx)));
+  if(k==='box'){
+   rows=rows.filter(x=>(!fixed('board')?.atx||x.atx)&&(!pins.cool||x.h>=fixed('cool').h)&&(!pins.gpu||x.len>=fixed('gpu').len));
+   controls=chips([['all','全部'],['fits','适合当前清单'],['atx','支持 ATX'],['small','仅小板']]);
+   if(filter==='fits')rows=rows.filter(x=>(!p.board.atx||x.atx)&&x.len>=p.gpu.len&&x.h>=p.cool.h);
+   if(filter==='atx'||filter==='small')rows=rows.filter(x=>x.atx===(filter==='atx'));
+  }
+  if(k==='psu'){
+   const floor=powerFloor(p.gpu,p.cpu);
+   rows=rows.filter(a=>!pins.gpu||!pins.cpu||a.w>=floor);
+   controls=chips([['all','全部'],['fits','当前 ≥ '+floor+'W'],['low','≤ 650W'],['mid','651–850W'],['max','> 850W']]);
+   rows=rows.filter(a=>filter==='all'||(filter==='fits'?a.w>=floor:filter==='low'?a.w<=650:filter==='mid'?a.w>650&&a.w<=850:a.w>850));
+  }
+  if(newOnly)rows=rows.filter(a=>!a.name.includes('二手')||a===current);
+  body='<p class="sm">'+rows.length+' 款 · 按价格排列</p>'+rows.slice().sort((a,b)=>price(a,quotes)-price(b,quotes)).map(option).join('');
+ }
+ modal('更换'+categories[k],'<p>'+hint+'</p>'+(pins[k]?'<div class="note line">当前已固定 '+current.name+btn('release:'+current.id,'解除固定','pin','textbtn')+'</div>':'')+controls+body,true);
 }
 function detail(a){
  const match=page==='home'&&plan?.parts?.[a.k]?.id===a.id;
