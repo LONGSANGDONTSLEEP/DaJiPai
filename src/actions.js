@@ -65,6 +65,10 @@ function record(i){
 function act(str){
  const [action,v]=str.split(':'),a=byId[v];
  switch(action){
+  case 'batchPrice':editPrices(v);break;
+  case 'managePrices':editPrices('',true);break;
+  case 'clearCost':{const input=$('#cost-'+v);input.value='';previewCosts();break}
+  case 'saveCosts':saveCosts(v==='keep');break;
   case 'rank':openRanks(+v);break;
   case 'jdRefresh':if(pendingJD<0){pendingJD=+v;openRanks(+v);window.chrome.webview.postMessage('rank:'+v)}break;
   case 'refresh':refreshMarket();break;

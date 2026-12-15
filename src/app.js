@@ -91,13 +91,13 @@ function home(){
  view.innerHTML=banner+(mode==="desk"?picker():"")+`<div class="layout"><section class="card left" id="currentList" data-use="${use}" data-rates="${esc(JSON.stringify(quotes))}">${mode==='desk'?desktop():notebooks(rows)}</section>${summary(story)}</div>`;
 }
 function desktop(){
- return `<div class="panelTitle"><div class="hgroup">${ic('list',21)}<h2>配置清单</h2><span class="count">${plan.parts.gpu.w?8:7} 件</span></div>${btn('checks','适配初筛 '+ic('chev',15),'shield','safe')}</div>
+ return `<div class="panelTitle"><div class="hgroup">${ic('list',21)}<h2>配置清单</h2>${btn('batchPrice','自填价格','edit','soft')}<span class="count">${plan.parts.gpu.w?8:7} 件</span></div>${btn('checks','适配初筛 '+ic('chev',15),'shield','safe')}</div>
  <div class="gridrow colhead"><span>配件</span><span>型号与推荐理由</span><span>评分</span><span>参考价</span><span>操作</span></div>`+
  keys.map(k=>{
   const a=plan.parts[k],r=reason(a,plan.parts,use);
   return `<div class="part gridrow"><span class="kind">${categories[k]}</span>
    <button class="rowMain" data-act="detail:${a.id}" title="${a.spec}&#10;${r} · 查看详情">${art(a.id==='gig'?'cpu':k,true)}<span><strong>${partName(a,plan.parts)}</strong><small>${r}</small></span></button>
-   ${badge(score(a,use,quotes,plan.parts.cpu))}<span class="price">${a.id==='gig'?'已包含':money(price(a,quotes))+'<small style="display:block">'+priceOrigin(a)+'</small>'}</span>
+   ${badge(score(a,use,quotes,plan.parts.cpu))}${a.id==='gig'?'<span class="price">已包含</span>':btn('batchPrice:'+a.id,money(price(a,quotes))+'<small style="display:block">'+priceOrigin(a)+' · 改价</small>','','price editCost')}
    ${btn('swap:'+k,pins[k]?'固定':'更换',pins[k]?'pin':'swap','swap'+(pins[k]?' fixed':''),`title="更换${categories[k]}" aria-label="更换${categories[k]}"`)}</div>`;
  }).join('');
 }

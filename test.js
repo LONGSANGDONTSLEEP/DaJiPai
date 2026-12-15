@@ -3,7 +3,7 @@ const fs=require('fs'), assert=require('node:assert/strict');
 process.chdir(__dirname);
 const text=name=>fs.readFileSync(name,'utf8');
 
-const code=['catalog','expansion','laptops','engine'].map(k=>text('src/'+k+'.js')).join('\n');
+const code=['catalog','expansion','storage','laptops','engine'].map(k=>text('src/'+k+'.js')).join('\n');
 new Function('assert',code+`
 assert.ok(!compatibleBoard(byId.c144f,byId.bh));
 assert.ok(!compatibleBoard(byId.c995,byId.bm));
@@ -79,6 +79,19 @@ console.log('Catalog',db.length, 'Desktop',db.length-group.lap.length,'Laptops',
 `)(assert);
 new Function('assert',code+'\n'+text('src/market.js')+`
  const sample={date:day(),list:[{cat:'cpu',id:'cpu-11',name:'I5-12400F',price:600},{cat:'cpu',id:'cpu-12',name:'I5-12400',ask:'缺货',price:0}]};
+ for(const [id,r] of Object.entries(storageSources)){
+  const cat=byId[id].k;
+  const row={cat,id:r.key,name:r.name,spec:r.spec,brand:r.brand,price:500};
+  const check=x=>matchRows(cat,{date:day(),list:[x]})[id];
+  assert.equal(check(row).price,500*r.qty);
+  assert.ok(!check({...row,spec:'128GB'}));
+  assert.ok(!check({...row,name:row.name+' 256GB起'}));
+  assert.ok(!check({...row,id:cat+'-00'}));
+ }
+ assert.equal(byId.snv1.price,655);
+ assert.equal(byId.snv2.price,1530);
+ assert.equal(byId.rk5.price,3350);
+ assert.equal(byId.rkb32.price,1100);
  const prices=matchRows('cpu',sample);
  assert.equal(prices.c124f.price,600);
  assert.ok(!prices.c124);
@@ -107,6 +120,16 @@ act('swap:board');assert.equal(all('.boardBand').length,3);assert.ok(all('#dialo
 act('swap:ram');assert.ok(all('#dialog .option').every(el=>el.textContent.includes('DDR'+w.eval('plan.parts.board.ddr'))));act('close');
 act('swap:box');assert.ok(all('#dialog .option').length>=50);act('close');
 act('swap:psu');assert.ok(all('#dialog .option').length>=50);act('close');
+const rid=w.eval('plan.parts.ram.id'),sid=w.eval('plan.parts.ssd.id');
+act('batchPrice:'+rid);
+value('#cost-'+rid,'-10');assert.ok($('[data-act="saveCosts:keep"]').disabled);
+value('#cost-'+rid,499);value('#cost-'+sid,399);
+const expected=w.eval('previewCosts().total');
+act('saveCosts:keep');assert.equal(+$('#totalNow').dataset.val,expected);
+assert.equal(JSON.parse(w.localStorage.getItem('djp1')).quotes[rid],499);
+assert.equal(w.eval('plan.parts.ssd.id'),sid);
+act('managePrices');act('clearCost:'+rid);act('clearCost:'+sid);act('saveCosts:auto');
+assert.equal(w.eval('Object.keys(quotes).length'),0);act('auto');value('#range',8000);
 act('rank:0');
 for(let i=0;i<8;i++){act('rank:'+i);assert.equal(all('#dialog .option').length,10)}
 assert.ok(w.eval('jdLists.every((l,i)=>l.rows.every(r=>r[3]==="-"||byId[r[3]]?.k===keys[i]))'));

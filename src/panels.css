@@ -48,3 +48,7 @@ dialog::backdrop{background:#16203966;backdrop-filter:blur(3px)}
 #rankPanel ~ .option{grid-template-columns:36px minmax(0,1fr) auto;gap:12px}#rankPanel ~ .option a{color:var(--blue);overflow-wrap:anywhere}#rankPanel ~ .option b{color:#526583}#rankPanel ~ .option .rowMain{white-space:normal}
 
 .boardBand{background:#eef4ff;color:#2451b6;padding:10px 14px;border-radius:9px;font-size:15px;position:sticky;top:0;z-index:1}
+.editCost{background:transparent;text-align:right;padding:4px;white-space:nowrap;border-radius:6px}.editCost small{color:var(--blue);font-size:11px}.editCost:hover{background:#edf4ff}
+.costRow{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}.costRow label{font-weight:600;overflow-wrap:anywhere}.costRow small{display:block;color:#536986;font-weight:400;margin-top:4px}.costRow input{width:100%;text-align:right}.costRow input[aria-invalid=true]{border-color:#c84226}.costSummary{position:sticky;bottom:0;background:white;padding:14px 0;color:#244caa}.panelTitle .hgroup{flex-wrap:wrap}
+
+.gridrow .editCost small{white-space:normal;line-height:1.25;font-size:11px}.gridrow .editCost{min-width:0;padding-left:0}.panelTitle{flex-wrap:wrap}

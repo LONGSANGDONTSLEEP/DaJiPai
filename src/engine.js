@@ -86,11 +86,11 @@ function configure(use,quotes={},pins={},newOnly=false){
   const top=list.reduce((a,b)=>ratings[b.id]>ratings[a.id]?b:a);
   return [...new Set([list[0],top,list.at(-1),...Array.from({length:k-3},(_,i)=>list[Math.floor((i+1)*list.length/(k-2))])])];
  }
- const drives=shortlist(pool.ssd,6);
+ const drives=[...new Set([...shortlist(pool.ssd,6),...pool.ssd.slice().sort(costOrder).slice(0,3)])];
  const memories=new Map();
  for(const d of [4,5])for(const large of [true,false]){
   const options=pool.ram.filter(a=>a.ddr===d&&(!large||a.size>=32));
-  memories.set(d+':'+large,shortlist(options,4));
+  memories.set(d+':'+large,[...new Set([...shortlist(options,4),...options.slice().sort(costOrder).slice(0,3)])]);
  }
  const kits=new Map();
  function accessories(cpu,gpu,atx){

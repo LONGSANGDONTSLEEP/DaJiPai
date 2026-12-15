@@ -38,18 +38,7 @@ const models={
   "微星B650M BOMBER WIFI (D5)": "bm",
   "微星B850M GAMING PLUS WIFI6E (D5)": "b85e"
  },
- "ssd": {
-  "三星990 PRO 4TB PCIe4.0": "sp4",
-  "三星990 PRO 2TB PCIe4.0": "sp2",
-  "西数BLACK SN850X 1TB": "sw1",
-  "西数BLACK SN850X 2TB": "sw2",
-  "西数BLACK SN850X 4TB": "sw4",
-  "雷克沙NM790 PCIE4.0 1TB": "snm1",
-  "雷克沙NM790 PCIE4.0 2TB": "s2",
-  "金士顿SNV3 500G 联保": "snv5",
-  "金士顿SNV3 1T 联保": "snv1",
-  "金士顿SNV3 2T 联保": "snv2"
- },
+ "ssd": {},
  "psu": {
   "长城电源X6金牌全模额定 650W": "px6",
   "长城电源X7金牌全模ATX3.1 额定 750W": "px7",
@@ -63,10 +52,7 @@ const models={
   "利民风冷/TL-AK 120 SE（单塔五热管 无光）": "tak",
   "利民风冷/TR-BA 120 SE（单塔六热管 无光）": "tba"
  },
- "ram": {
-  "金士顿 8G 3200": "rv16",
-  "金士顿 16G 3200": "rv32"
- },
+ "ram": {},
  "case": {
   "A21白色": "xa21",
   "GT502弹药库（白色）": "xgt"
@@ -74,6 +60,7 @@ const models={
 };
 for(const [id,key] of morePower)models.psu[key.trim()]=id;
 models.gpu={};
+for(const [id,r] of Object.entries(storageSources))models[byId[id].k][r.name]=id;
 const endpoint='https://www.yunzhuanmi.com/bj/api.php?action=list&size=200';
 const day=(t=Date.now())=>new Date(t+28800000).toISOString().slice(0,10);
 const validMoney=n=>Number.isFinite(n)&&n>0&&n<=99999;
@@ -90,8 +77,12 @@ function matchRows(cat,data){
    id=group.gpu.find(g=>!g.name.includes('二手')&&g.name.toUpperCase().replace(/\s/g,'').endsWith(chip[0]+size[1]+'GB'))?.id;
   }
   if(!id||!byId[id]||byId[id].name.includes('二手'))continue;
-  const qty=cat==='ram'?2:1;
-  (hits[id]??=[]).push({date:data.date,price:Math.ceil(x.price*qty),name:x.name+(qty===2?' × 2':''),key:x.id});
+  const rule=storageSources[id];
+  if(cat==='ram'||cat==='ssd'){
+   if(!rule||x.id!==rule.key||x.brand!==rule.brand||x.spec!==rule.spec||!storageMatches(byId[id],rule))continue;
+  }
+  const qty=rule?.qty||1;
+  (hits[id]??=[]).push({date:data.date,price:Math.ceil(x.price*qty),unit:x.price,qty,name:x.name+(qty===2?' × 2':''),key:x.id});
  }
  return Object.fromEntries(Object.entries(hits).map(([id,a])=>{
   a.sort((x,y)=>x.price-y.price);
@@ -101,27 +92,28 @@ function matchRows(cat,data){
 let market={},jdPrices={},loading=false,updated=0,fail='',auto=true;
 try{
  const m=JSON.parse(localStorage.getItem('djp-market')||'{}');
- market=m.market||{};jdPrices=m.jdPrices||{};updated=+m.updated||0;auto=m.auto!==false;
+ market=m.market||{};
+ if(m.storageVersion!==2){for(const id in market)if(['ram','ssd'].includes(byId[id]?.k))delete market[id];m.updated=0;}jdPrices=m.jdPrices||{};updated=+m.updated||0;auto=m.auto!==false;
 }catch{}
 function cacheMarket(){
- try{localStorage.setItem('djp-market',JSON.stringify({market,jdPrices,updated,auto}))}catch{toast('行情缓存写入失败')}
+ try{localStorage.setItem('djp-market',JSON.stringify({market,jdPrices,updated,auto,storageVersion:2}))}catch{toast('行情缓存写入失败')}
 }
 function activeRate(a){
  const j=jdPrices[a.id],m=market[a.id];
  if(j&&j.date===day()&&validMoney(j[j.kind]))return {price:Math.ceil(j[j.kind]),label:j.kind==='coupon'?'京东券后':'京东标价'};
- if(m&&validMoney(m.price)&&[day(),day(Date.now()-86400000)].includes(m.date))return {price:m.price,label:'渠道 '+m.date.slice(5)};
+ if(m&&validMoney(m.price)&&[day(),day(Date.now()-86400000)].includes(m.date))return {price:m.price,label:(m.qty===2?'单条×2 ':'渠道 ')+m.date.slice(5)};
 }
 function syncRates(){
  for(const a of db)a.live=activeRate(a);
  index=null;
 }
 function priceOrigin(a){
- return !a.price?'已含':quotes[a.id]?'自填':a.live?.label||(a.k==='lap'?'历史价':a.name.includes('二手')?'二手估':'估价');
+ return !a.price?'已含':quotes[a.id]?'自填':a.live?.label||(storageSources[a.id]?'快照':null)||(a.k==='lap'?'历史价':a.name.includes('二手')?'二手估':'估价');
 }
 function marketBar(){
  const count=db.filter(a=>a.live&&!quotes[a.id]).length;
- return '<div class="market"><strong>国内行情</strong> '+btn('rank:0','京东榜单','','outline')+' '+(loading?'正在查询…':updated?'上次完整同步 '+esc(new Date(updated).toLocaleString('zh-CN')):'未完整同步')+' · '+count+' 项已采用外部报价 '+btn('refresh','刷新行情','','outline',loading?'disabled':'')+btn('autoPrice',auto?'自动更新已开':'自动更新已关','','textbtn')+
- '<br><small>'+esc(fail)+' 电脑报价网每日更新 · 未税渠道参考价，非最终售价。未匹配用估价。点配件查京东标价和券后价。</small></div>';
+ return '<div class="market"><strong>国内行情</strong> '+btn('rank:0','京东榜单','','outline')+btn('managePrices','我的报价 '+Object.keys(quotes).length,'','textbtn')+' '+(loading?'正在查询…':updated?'上次完整同步 '+esc(new Date(updated).toLocaleString('zh-CN')):'未完整同步')+' · '+count+' 项已采用外部报价 '+btn('refresh','刷新行情','','outline',loading?'disabled':'')+btn('autoPrice',auto?'自动更新已开':'自动更新已关','','textbtn')+
+ '<br><small>'+esc(fail)+' 电脑报价网每日更新 · 未税渠道参考价，非最终售价。未匹配用快照或估价。点配件查京东标价和券后价。</small></div>';
 }
 async function getCategory(cat){
  const rows=[];let date;
@@ -157,9 +149,9 @@ async function refreshMarket(){
  syncRates();cacheMarket();if(!dlg.open)update();else{if($('#market'))$('#market').innerHTML=marketBar();dlg.addEventListener('close',()=>update(),{once:true})}
 }
 function rateDetails(a){
- const m=market[a.id],j=jdPrices[a.id]||{};
+ const m=(a.live?.label?.startsWith('渠道')||a.live?.label?.startsWith('单条')?market[a.id]:storageSnapshot(a))||market[a.id],j=jdPrices[a.id]||{};
  const cat=({board:'mb',box:'case',cool:'cooler'})[a.k]||a.k;
- const source=m?esc(m.date)+' · '+money(m.price)+' · '+ext('https://diannaobaojia.com/p/'+encodeURIComponent(m.key)+'.html',esc(m.name))+(a.k==='gpu'?'（同芯片及显存 '+m.samples+' 条取中间档）':''):'暂无匹配 · '+ext('https://diannaobaojia.com/c/'+cat+'.html','查同类行情');
+ const source=m?esc(m.date)+' · '+(m.qty===2?money(m.unit)+' × 2 = ':'')+money(m.price)+' · '+ext('https://diannaobaojia.com/p/'+encodeURIComponent(m.key)+'.html',esc(m.name))+(a.k==='gpu'?'（同芯片及显存 '+m.samples+' 条取中间档）':''):'暂无匹配 · '+ext('https://diannaobaojia.com/c/'+cat+'.html','查同类行情');
  return (a.k==='board'?'<p>'+ext(a.supportURL,'核对 CPU 型号和最低 BIOS')+'</p>':'')+
  (a.k==='lap'?'':'<p>未税渠道参考价，非最终售价<br>'+source+'</p>')+
  (a.name.includes('二手')?'':'<h3>京东新品 · '+ext(jd(a.name+' '+(a.k==='ram'?a.spec:'')),'查京东商品')+'</h3><p>手动记录同一商品的标价和可用券后价。当天有效，按整元向上取整。'+(j.date?'记录于 '+esc(j.date):'')+'</p>'+

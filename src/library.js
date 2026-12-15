@@ -79,9 +79,9 @@ function swap(k,filter='all'){
 function detail(a){
  const match=page==='home'&&plan?.parts?.[a.k]?.id===a.id;
  const cpu=match?plan.parts.cpu:undefined,lp=a.k==='lap';
- const prices=a.price?`<h3>估价 ${money(a.price)} · 当前采用${priceOrigin(a)} ${quotes[a.id]?'<span class="tag">已使用自填价</span>':''}</h3>
- <div class="query"><label for="quote">我的报价</label><input id="quote" type="number" class="input" value="${price(a,quotes)}" min="1" max="99999" step="1" aria-label="我的报价">元 ${btn('quote:'+a.id,'更新价格','','soft')}${quotes[a.id]?btn('unquote:'+a.id,'还原','','textbtn'):''}</div>
- <small id="qtip">${lp?'参考历史发布或上市价，库存与实际售价可能不同。':'台式配件使用估算价，独显按芯片系列归类。'} 改价会重新计算推荐。</small>`:'<div class="note">核显包含在处理器价格内。游戏分会根据实际处理器调整。</div>';
+ const prices=a.price?`<h3>${storageSources[a.id]?"内置渠道参考":"估价"} ${money(a.price)} · 当前采用${priceOrigin(a)} ${quotes[a.id]?'<span class="tag">已使用自填价</span>':''}</h3>
+ <div class="query"><label for="quote">${a.k==="ram"?"两条合计":a.k==="ssd"?"此容量单盘价":"我的报价"}</label><input id="quote" type="number" class="input" value="${price(a,quotes)}" min="1" max="99999" step="1" aria-label="我的报价">元 ${btn('quote:'+a.id,'更新价格','','soft')}${quotes[a.id]?btn('unquote:'+a.id,'还原','','textbtn'):''}</div>
+ <small id="qtip">${lp?'参考历史发布或上市价，库存与实际售价可能不同。':a.k==='ram'?'请填写两条合计金额，单条报价需要乘二。':a.k==='ssd'?'请核对已选容量，勿填商品页其他容量的起售价。':'未匹配行情时使用估价，独显按芯片系列归类。'} 改价会重新计算推荐。</small>`:'<div class="note">核显包含在处理器价格内。游戏分会根据实际处理器调整。</div>';
  modal(categories[a.k]+'详情',`<div class="dt">${art(a.id==='gig'?'cpu':a.k)}<div><strong>${a.name}</strong><p>${a.spec}</p><div style="margin-top:7px">游戏 ${badge(score(a,'game',quotes,cpu))} 办公 ${badge(score(a,'office',quotes,cpu))}</div></div></div>
  <h3>推荐理由</h3><p>${a.why}。${match&&reason(a,plan.parts,use)!==a.why?reason(a,plan.parts,use)+'。':''}</p>
  <h3>要留意的地方</h3><p>${a.con}</p>
